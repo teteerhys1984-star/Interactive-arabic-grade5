@@ -15,6 +15,8 @@ export interface LessonShellProps {
   onSelectLesson?: (lessonId: string) => void;
   /** Optional renderer injected by the lesson layer to draw step content. */
   renderStepContent?: (step: LessonStep) => React.ReactNode;
+  /** Lesson-level material, placed after the last student-visible step. */
+  lessonEndContent?: React.ReactNode;
 }
 
 function initialStepIndex(lesson: Lesson): number {
@@ -32,6 +34,7 @@ export const LessonShell: React.FC<LessonShellProps> = ({
   onGoHome,
   onSelectLesson,
   renderStepContent,
+  lessonEndContent,
 }) => {
   const [currentStepIndex, setCurrentStepIndex] = useState(() => initialStepIndex(lesson));
   const stepButtonRefs = useRef<Array<HTMLButtonElement | null>>([]);
@@ -242,6 +245,8 @@ export const LessonShell: React.FC<LessonShellProps> = ({
               </div>
             )}
           </section>
+
+          {totalSteps > 0 && currentStepIndex === totalSteps - 1 && lessonEndContent}
 
           <footer className="lesson-shell-footer" aria-label="التنقل بين الخطوات والدروس">
             <button
