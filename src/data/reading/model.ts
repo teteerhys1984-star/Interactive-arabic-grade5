@@ -3,7 +3,7 @@ import { SourceReference } from '../../types/curriculum';
 /** Platform additions are separate from textbook data; an approval is explicit,
  * per entry, and includes a disclosure review as well as content review. */
 export type Review =
-  | { status: 'draft' | 'in_review' | 'rejected' }
+  | { status: 'draft' | 'in_review' | 'blocked' | 'rejected' }
   | { status: 'approved'; reviewer: string; date: string; reference: string; disclosure: 'safe' | 'restricted' };
 
 export interface ReadingUnit {
