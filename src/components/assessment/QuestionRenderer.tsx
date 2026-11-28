@@ -3,6 +3,7 @@ import { AssessmentQuestion, UserAnswerValue } from '../../types/curriculum';
 import { isRiddleQuestionGuardedForStudent } from '../../utils/riddleGuard';
 import { ArabicNumber } from '../common/BiDi';
 import { SourceBadge } from '../common/SourceBadge';
+import { resolveQuestionPresentation } from './questionPresentation';
 
 export interface QuestionRendererProps {
   question: AssessmentQuestion;
@@ -21,6 +22,7 @@ export const QuestionRenderer: React.FC<QuestionRendererProps> = ({
 }) => {
   const isDisabled = showReview || !onAnswerChange;
   const isGuardedRiddle = isRiddleQuestionGuardedForStudent(question.id);
+  const presentation = resolveQuestionPresentation(question, 'student');
 
   if (isGuardedRiddle) {
     return (
@@ -50,6 +52,7 @@ export const QuestionRenderer: React.FC<QuestionRendererProps> = ({
         showReview ? (isCorrect ? 'question-correct' : 'question-incorrect') : ''
       }`}
       aria-labelledby={`q-title-${question.id}`}
+      data-question-id={question.id}
     >
       <header className="question-header">
         <div className="question-badge-row">
@@ -57,7 +60,7 @@ export const QuestionRenderer: React.FC<QuestionRendererProps> = ({
             السؤال <ArabicNumber value={question.order} />
           </span>
           <span className="question-skill-badge">{question.testedSkill}</span>
-          <SourceBadge source={question.source} compact />
+          <SourceBadge source={presentation.source} compact />
         </div>
 
         {showReview && (
@@ -348,10 +351,10 @@ export const QuestionRenderer: React.FC<QuestionRendererProps> = ({
         )}
       </div>
 
-      {showReview && (
+      {showReview && presentation.explanation !== null && (
         <footer className="question-explanation-panel">
           <h4 className="explanation-title">💡 التوجيه والتعليل التعليمي:</h4>
-          <p className="explanation-text">{question.explanation}</p>
+          <p className="explanation-text">{presentation.explanation}</p>
         </footer>
       )}
     </article>

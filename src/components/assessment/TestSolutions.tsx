@@ -2,6 +2,7 @@ import React from 'react';
 import { AssessmentQuestion, AssessmentTest } from '../../types/curriculum';
 import { isRiddleQuestionGuardedForStudent } from '../../utils/riddleGuard';
 import { ArabicNumber, LatinText } from '../common/BiDi';
+import { resolveQuestionPresentation } from './questionPresentation';
 
 /**
  * Independent «حلول الاختبارات» section — NOT the Teacher Area.
@@ -107,8 +108,9 @@ export const TestSolutions: React.FC<{
                   </article>
                 );
               }
+              const presentation = resolveQuestionPresentation(q, scope);
               return (
-                <article key={q.id} className="solution-card">
+                <article key={q.id} className="solution-card" data-question-id={q.id}>
                 <header className="solution-card-head">
                   <span className="solution-order">
                     سؤال <ArabicNumber value={q.order} />
@@ -117,11 +119,13 @@ export const TestSolutions: React.FC<{
                 </header>
                 <p className="solution-question">{q.prompt}</p>
                 <p className="solution-answer">✔ الإجابَةُ الصَّحيحَةُ: {correctAnswerText(q)}</p>
-                <p className="solution-explanation">التَّعليلُ: {q.explanation}</p>
+                {presentation.explanation !== null && (
+                  <p className="solution-explanation">التَّعليلُ: {presentation.explanation}</p>
+                )}
                 <p className="solution-source">
-                  المَرْجِعُ: {lessonNameForPage(test, q.source.pageNumber) && `${lessonNameForPage(test, q.source.pageNumber)} — `}
-                  صفحة <ArabicNumber value={q.source.pageNumber} />
-                  {q.source.sectionName ? ` — ${q.source.sectionName}` : ''} <LatinText>({q.id})</LatinText>
+                  المَرْجِعُ: {lessonNameForPage(test, presentation.source.pageNumber) && `${lessonNameForPage(test, presentation.source.pageNumber)} — `}
+                  صفحة <ArabicNumber value={presentation.source.pageNumber} />
+                  {presentation.source.sectionName ? ` — ${presentation.source.sectionName}` : ''} <LatinText>({q.id})</LatinText>
                 </p>
               </article>
               );
