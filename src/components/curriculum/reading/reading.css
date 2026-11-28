@@ -1,0 +1,6 @@
+.reading-experience { min-width: 0; }
+.reading-units li { overflow-wrap: anywhere; }
+.reading-explanation, .reading-unit { font-family: inherit; font-size: 1rem; line-height: 1.8; }
+.reading-unit { border: 1px solid var(--line, #dbe4e2); border-radius: 12px; padding: .75rem 1rem; margin: .75rem 0; background: #fff; }
+.reading-experience button { min-height: 44px; cursor: pointer; }
+.reading-experience button:focus-visible { outline: 3px solid #176a52; outline-offset: 3px; }
