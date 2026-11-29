@@ -1,5 +1,6 @@
 import { ReadingAddition, ReadingDocument, studentAdditions } from './model';
 import { canRevealRiddleForStudent } from '../../utils/riddleGuard';
+import { isBlockedByPending } from '../reading/pr6/blocking';
 
 /**
  * PR6 — the single student-facing gate for reading annotations.
@@ -17,6 +18,13 @@ import { canRevealRiddleForStudent } from '../../utils/riddleGuard';
  *
  * Approval alone never bypasses this gate. Callers must not read additions
  * directly for a guarded document.
+ *
+ * PR6.1 — awaited crops are enforced here too. A record whose approval depends on
+ * a crop request that has not arrived (`pr6/pending.ts` → `pr6/blocking.ts`) is
+ * withheld even when its review state is `approved`, so an entry in
+ * `PR6_APPROVALS` cannot publish wording that has no verified source. Records no
+ * pending request covers are unaffected: one unresolved verse never freezes the
+ * independent parts of a text.
  */
 export function studentReadingAnnotations(
   document: ReadingDocument,
@@ -25,7 +33,9 @@ export function studentReadingAnnotations(
   if (document.guard === 'riddle' && !canRevealRiddleForStudent()) {
     return [];
   }
-  return studentAdditions(document, additions);
+  return studentAdditions(document, additions).filter(
+    (entry) => !isBlockedByPending(entry.documentId, entry.unitId, entry.kind),
+  );
 }
 
 /** Stable in-page anchor for a document's group inside the central reference. */

@@ -15,10 +15,8 @@ import { BIL_ILM_READING } from '../data/reading/documents/bilIlmTarqa';
 import { MUKHTARI_READING } from '../data/reading/documents/mukhtari';
 import { DHAKAA_READING } from '../data/reading/documents/dhakaa';
 import { LUGHATI_PR6_ADDITIONS } from '../data/reading/pr6/lughati';
-import { ULAMA_PR6_ADDITIONS } from '../data/reading/pr6/ulamaSighar';
-import { BIL_ILM_PR6_ADDITIONS } from '../data/reading/pr6/bilIlmTarqa';
 import { ReadingAddition, ReadingDocument } from '../data/reading/model';
-import { readingGroupsForLesson } from '../data/reading/pr6';
+import { readingGroupsForLesson, PR6_ADDITIONS } from '../data/reading/pr6';
 import { getLessonById } from '../data/curriculumRegistry';
 import { getLessonTestByLessonId, getUnitTestByUnitId } from '../data/assessments';
 import { clearRiddleAttemptConfirmation, confirmRiddleAttempt, RIDDLE_COMPLETION_STORAGE_KEY } from '../utils/riddleGuard';
@@ -42,6 +40,23 @@ const approve = (additions: readonly ReadingAddition[]): ReadingAddition[] => ad
     disclosure: 'safe' as const,
   },
 }));
+
+/**
+ * A copy of a corpus document under a synthetic id.
+ *
+ * Enforcement is keyed by (documentId, unitId, kind), so cloning the document lets
+ * a component test exercise rendering with approved entries while the real
+ * document stays withheld by its awaited crop. The wording is unchanged.
+ */
+const detachFromPending = (document: ReadingDocument, suffix: string) => {
+  const clone: ReadingDocument = { ...document, id: `${document.id}-${suffix}` };
+  const additions = approve(
+    PR6_ADDITIONS
+      .filter((entry) => entry.documentId === document.id)
+      .map((entry) => ({ ...entry, id: `${entry.id}-${suffix}`, documentId: clone.id })),
+  );
+  return { clone, additions };
+};
 
 const stepOf = (lessonId: string, stepId: string) => {
   const found = getLessonById(lessonId);
@@ -111,7 +126,11 @@ describe('PR6 surfaces: approved content renders per verse, with a working ancho
   it('renders one explanation per approved verse and hides unapproved ones', () => {
     const approvedExplanations = approve(LUGHATI_PR6_ADDITIONS.filter((entry) => entry.kind === 'explanation'));
     const { container } = render(<ReadingExperience document={LUGHATI_READING} additions={approvedExplanations} />);
-    expect(container.querySelectorAll('.reading-explanation')).toHaveLength(LUGHATI_READING.units.length);
+    // Verses 1–5 render; verse 6 waits for CR-06-05 even though it is approved.
+    expect(container.querySelectorAll('.reading-explanation')).toHaveLength(LUGHATI_READING.units.length - 1);
+    const withheld = approvedExplanations.filter((entry) => entry.unitId === 'lughati-verse-6');
+    expect(withheld).toHaveLength(1);
+    expect(screen.queryByText(withheld[0].text)).not.toBeInTheDocument();
     cleanup();
 
     const onlyVerseThree = approvedExplanations.filter((entry) => entry.unitId === 'lughati-verse-3');
@@ -120,25 +139,27 @@ describe('PR6 surfaces: approved content renders per verse, with a working ancho
   });
 
   it('renders the poem explanation section with its heading and every verse quotation', () => {
+    const { clone, additions } = detachFromPending(ULAMA_SIGHAR_READING, 'render');
     const { container } = render(
-      <ReadingExperience mode="annotations" document={ULAMA_SIGHAR_READING} additions={approve(ULAMA_PR6_ADDITIONS)} />,
+      <ReadingExperience mode="annotations" document={clone} additions={additions} />,
     );
     expect(screen.getByRole('heading', { name: 'شرح الأبيات (إعداد المنصة)' })).toBeInTheDocument();
-    expect(container.querySelectorAll('.reading-quotation')).toHaveLength(ULAMA_SIGHAR_READING.units.length);
-    expect(container.querySelectorAll('.reading-explanation')).toHaveLength(ULAMA_SIGHAR_READING.units.length);
+    expect(container.querySelectorAll('.reading-quotation')).toHaveLength(clone.units.length);
+    expect(container.querySelectorAll('.reading-explanation')).toHaveLength(clone.units.length);
     // Parsing never leaks into the explanation surface.
-    const irab = ULAMA_PR6_ADDITIONS.find((entry) => entry.kind === 'irab')!;
+    const irab = additions.find((entry) => entry.kind === 'irab')!;
     expect(screen.queryByText(irab.text)).not.toBeInTheDocument();
   });
 
   it('renders the central reference with every verse parsed, under a stable anchor', () => {
+    const { clone, additions } = detachFromPending(ULAMA_SIGHAR_READING, 'reference');
     const { container } = render(
-      <LessonIrabReference lessonId="unit3-lesson1" groups={[{ document: ULAMA_SIGHAR_READING, additions: approve(ULAMA_PR6_ADDITIONS) }]} />,
+      <LessonIrabReference lessonId="unit3-lesson1" groups={[{ document: clone, additions }]} />,
     );
-    const group = screen.getByRole('region', { name: ULAMA_SIGHAR_READING.heading });
-    expect(group).toHaveAttribute('id', 'irab-unit3-lesson1-ulama');
-    expect(container.querySelectorAll('.reading-unit')).toHaveLength(ULAMA_SIGHAR_READING.units.length);
-    expect(screen.getByText(ULAMA_PR6_ADDITIONS.find((entry) => entry.kind === 'irab')!.text)).toBeInTheDocument();
+    const group = screen.getByRole('region', { name: clone.heading });
+    expect(group).toHaveAttribute('id', `irab-${clone.id}`);
+    expect(container.querySelectorAll('.reading-unit')).toHaveLength(clone.units.length);
+    expect(screen.getByText(additions.find((entry) => entry.kind === 'irab')!.text)).toBeInTheDocument();
   });
 
   it('links from the reader to the exact group anchor, and only for approved parsing', () => {
@@ -200,8 +221,9 @@ describe('PR6 surfaces: approved content renders per verse, with a working ancho
   });
 
   it('carries the declared source limit with the approved entry instead of hiding it', () => {
-    const withNote = approve(BIL_ILM_PR6_ADDITIONS).find((entry) => entry.uncertaintyNote)!;
-    render(<LessonIrabReference lessonId="unit2-lesson3" groups={[{ document: BIL_ILM_READING, additions: approve(BIL_ILM_PR6_ADDITIONS) }]} />);
+    const { clone, additions } = detachFromPending(BIL_ILM_READING, 'note');
+    const withNote = additions.find((entry) => entry.uncertaintyNote)!;
+    render(<LessonIrabReference lessonId="unit2-lesson3" groups={[{ document: clone, additions }]} />);
     const notes = screen.getAllByText('حدّ مصدر معلن:', { exact: false });
     expect(notes.length).toBeGreaterThan(0);
     expect(screen.getAllByText(withNote.uncertaintyNote!, { exact: false }).length).toBeGreaterThan(0);
@@ -243,8 +265,9 @@ describe('PR6 surfaces: the shared riddle guard covers explanations, parses and 
   });
 
   it('does not guard ordinary reading documents', () => {
+    const { clone, additions } = detachFromPending(ULAMA_SIGHAR_READING, 'unguarded');
     const { container } = render(
-      <ReadingExperience mode="annotations" document={ULAMA_SIGHAR_READING} additions={approve(ULAMA_PR6_ADDITIONS)} />,
+      <ReadingExperience mode="annotations" document={clone} additions={additions} />,
     );
     expect(container.querySelectorAll('.reading-annotations')).toHaveLength(1);
   });
@@ -299,5 +322,92 @@ describe('PR6 surfaces: storage, assessment and progress contracts are untouched
     expect(MUKHTARI_READING.stepId).toBe('u2l1-s2');
     expect(DHAKAA_READING.stepId).toBe('u2l2-s2');
     expect(BIL_ILM_READING.stepId).toBe('u2l3-s2');
+  });
+});
+
+
+/* ══════════════════════════════════════════════════════════════════════════
+   PR6.1 — approved but crop-blocked content stays off every student surface.
+   ══════════════════════════════════════════════════════════════════════════ */
+
+const fullyApproved = (document: ReadingDocument) => approve(
+  PR6_ADDITIONS.filter((entry) => entry.documentId === document.id),
+);
+
+describe('PR6.1 surfaces: awaiting a crop outranks approval', () => {
+  it('renders nothing at all for the p.74 poem while CR-06-04 is awaited', () => {
+    const additions = fullyApproved(ULAMA_SIGHAR_READING);
+    expect(additions.every((entry) => entry.review.status === 'approved')).toBe(true);
+    const { container } = render(
+      <>
+        <ReadingExperience mode="annotations" document={ULAMA_SIGHAR_READING} additions={additions} />
+        <ReadingIrabLink document={ULAMA_SIGHAR_READING} additions={additions} />
+        <LessonIrabReference lessonId="unit3-lesson1" groups={[{ document: ULAMA_SIGHAR_READING, additions }]} />
+      </>,
+    );
+    expect(container.querySelectorAll('.reading-annotations')).toHaveLength(0);
+    expect(container.querySelectorAll('.reading-explanation')).toHaveLength(0);
+    expect(screen.queryByRole('link')).not.toBeInTheDocument();
+    expect(screen.queryByText('مرجع الإعراب')).not.toBeInTheDocument();
+  });
+
+  it('renders nothing for the p.62 poem while CR-06-02 and CR-06-03 are awaited', () => {
+    const additions = fullyApproved(BIL_ILM_READING);
+    const { container } = render(
+      <>
+        <ReadingExperience mode="annotations" document={BIL_ILM_READING} additions={additions} />
+        <ReadingIrabLink document={BIL_ILM_READING} additions={additions} />
+        <LessonIrabReference lessonId="unit2-lesson3" groups={[{ document: BIL_ILM_READING, additions }]} />
+      </>,
+    );
+    expect(container.querySelectorAll('.reading-annotations')).toHaveLength(0);
+    expect(screen.queryByRole('link')).not.toBeInTheDocument();
+    expect(screen.queryByText('مرجع الإعراب')).not.toBeInTheDocument();
+  });
+
+  it('still publishes the independent verses 1–5 of «لغتي» and withholds verse 6', () => {
+    const additions = fullyApproved(LUGHATI_READING);
+    const { container } = render(<ReadingExperience document={LUGHATI_READING} additions={additions} />);
+    expect(container.querySelectorAll('.reading-explanation')).toHaveLength(5);
+    const verse6 = LUGHATI_READING.units[5];
+    const verse6Explanations = additions
+      .filter((entry) => entry.unitId === verse6.id && entry.kind === 'explanation')
+      .map((entry) => entry.text);
+    expect(verse6Explanations).toHaveLength(1);
+    expect(screen.queryByText(verse6Explanations[0])).not.toBeInTheDocument();
+
+    cleanup();
+    render(<LessonIrabReference lessonId="lesson3" groups={[{ document: LUGHATI_READING, additions }]} />);
+    const group = screen.getByRole('region', { name: LUGHATI_READING.heading });
+    expect(group.querySelectorAll('.reading-unit')).toHaveLength(5);
+  });
+
+  it('publishes the two prose texts untouched by any pending crop', () => {
+    for (const [document, lessonId, expected] of [
+      [MUKHTARI_READING, 'unit2-lesson1', 6],
+      [DHAKAA_READING, 'unit2-lesson2', 5],
+    ] as const) {
+      cleanup();
+      render(<LessonIrabReference lessonId={lessonId} groups={[{ document, additions: fullyApproved(document) }]} />);
+      const group = screen.getByRole('region', { name: document.heading });
+      expect(group.querySelectorAll('.reading-unit')).toHaveLength(expected);
+      cleanup();
+      render(<ReadingIrabLink document={document} additions={fullyApproved(document)} />);
+      expect(screen.getByRole('link')).toHaveAttribute('href', `#irab-${document.id}`);
+    }
+  });
+
+  it('does not let an approval registry entry publish a crop-blocked record', () => {
+    const blocked = PR6_ADDITIONS.find((entry) => entry.documentId === 'unit3-lesson1-ulama')!;
+    const registryApproved = { ...blocked, review: {
+      status: 'approved' as const, reviewer: 'owner', date: '2026-11-28',
+      reference: 'owner-approval', disclosure: 'safe' as const,
+    } };
+    const { container } = render(
+      <ReadingExperience mode="annotations" document={ULAMA_SIGHAR_READING} additions={[registryApproved]} />,
+    );
+    expect(registryApproved.review.status).toBe('approved');
+    expect(container.querySelectorAll('.reading-annotations')).toHaveLength(0);
+    expect(screen.queryByText(blocked.text)).not.toBeInTheDocument();
   });
 });

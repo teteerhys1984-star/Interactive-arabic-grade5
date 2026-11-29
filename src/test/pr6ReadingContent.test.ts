@@ -11,12 +11,23 @@ import {
   readingGroupsForLesson,
 } from '../data/reading/pr6';
 import { studentAdditions } from '../data/reading/model';
+import { LUGHATI_READING } from '../data/reading/documents/lughati';
 import { studentReadingAnnotations } from '../data/reading/guard';
 import { LESSON1_IRAB_PAGE } from '../data/lesson1/irabPage';
 import { getLessonById } from '../data/curriculumRegistry';
 import { getStudentSteps, isStudentStepHidden } from '../components/curriculum/studentVisibility';
 import { RIDDLE_ACTIVITY_ID, RIDDLE_SOURCE_ID } from '../utils/riddleGuard';
 import { getLesson3Activity } from '../data/lesson3/activities';
+import { reviewFor } from '../data/reading/pr6/reviews';
+import { U3L1_POEM } from '../data/unit3Lesson1/content';
+import { Review } from '../data/reading/model';
+import {
+  blockedAdditionIds,
+  danglingSelectors,
+  isBlockedByPending,
+  pendingRequestFor,
+  unblockedAdditionIds,
+} from '../data/reading/pr6/blocking';
 
 /**
  * PR6 — corpus shape and governance of the authored reading additions.
@@ -210,3 +221,144 @@ describe('PR6 governance: nothing is approved and nothing bypasses the guard', (
     for (const entry of verse6) expect(entry.uncertaintyNote).toBeTruthy();
   });
 });
+
+
+/* ══════════════════════════════════════════════════════════════════════════
+   PR6.1 — awaited crops are enforced by the gate, and the Unit-3 poem points at
+   its real source location.
+   ══════════════════════════════════════════════════════════════════════════ */
+
+const APPROVED_SAFE: Review = {
+  status: 'approved', reviewer: 'test-reviewer', date: '2026-01-01',
+  reference: 'test/pr6-review', disclosure: 'safe',
+};
+
+const approvedCorpus = PR6_ADDITIONS.map((entry) => ({ ...entry, review: APPROVED_SAFE }));
+
+describe('PR6.1 gate: an awaited crop withholds the records it names', () => {
+  it('resolves every selector against a record that exists — no dangling block', () => {
+    expect(danglingSelectors()).toEqual([]);
+    for (const request of PR6_CROP_REQUESTS) {
+      for (const selector of request.blocked) {
+        const document = PR6_DOCUMENTS.find((entry) => entry.id === selector.documentId);
+        expect(document, `${request.id}: unknown document ${selector.documentId}`).toBeDefined();
+        for (const unitId of selector.units) {
+          expect(document!.units.map((unit) => unit.id)).toContain(unitId);
+        }
+      }
+    }
+  });
+
+  it('splits the corpus exactly: 28 withheld records and 21 free ones', () => {
+    expect(blockedAdditionIds()).toHaveLength(28);
+    expect(unblockedAdditionIds()).toHaveLength(21);
+    expect(blockedAdditionIds().length + unblockedAdditionIds().length).toBe(PR6_ADDITIONS.length);
+    // Withheld: the whole p62 poem (5+1 verses) and the whole p74 poem.
+    expect(blockedAdditionIds().filter((id) => id.includes('bil-ilm'))).toHaveLength(10);
+    expect(blockedAdditionIds().filter((id) => id.includes('ulama'))).toHaveLength(16);
+    // Withheld: only verse 6 of «لغتي» — verses 1–5 stay free.
+    expect(blockedAdditionIds().filter((id) => id.includes('lughati'))).toEqual([
+      'pr6-lesson3-lughati-lughati-verse-6-explanation',
+      'pr6-lesson3-lughati-lughati-verse-6-irab',
+    ]);
+  });
+
+  it('never withholds the independent parts of a text', () => {
+    for (const unit of LUGHATI_READING.units.slice(0, 5)) {
+      expect(isBlockedByPending('lesson3-lughati', unit.id, 'explanation')).toBe(false);
+      expect(isBlockedByPending('lesson3-lughati', unit.id, 'irab')).toBe(false);
+    }
+    for (const documentId of ['unit2-lesson1-mukhtari', 'unit2-lesson2-dhakaa']) {
+      expect(unblockedAdditionIds().filter((id) => id.includes(documentId))).toHaveLength(
+        pr6AdditionsFor(documentId).length,
+      );
+    }
+  });
+
+  it('maps every withheld record to the request that holds it back', () => {
+    expect(pendingRequestFor('unit2-lesson3-bil-ilm', 'bil-ilm-verse-6', 'irab')?.id).toBe('CR-06-02');
+    expect(pendingRequestFor('unit2-lesson3-bil-ilm', 'bil-ilm-verse-3', 'explanation')?.id).toBe('CR-06-03');
+    expect(pendingRequestFor('unit3-lesson1-ulama', 'ulama-verse-8', 'irab')?.id).toBe('CR-06-04');
+    expect(pendingRequestFor('lesson3-lughati', 'lughati-verse-6', 'explanation')?.id).toBe('CR-06-05');
+    expect(pendingRequestFor('lesson3-lughati', 'lughati-verse-5', 'irab')).toBeUndefined();
+    expect(pendingRequestFor('unit2-lesson1-mukhtari', 'mukhtari-s1-1', 'irab')).toBeUndefined();
+  });
+
+  it('keeps CR-06-01 as the only request with no record yet, because the text itself is missing', () => {
+    const withoutRecords = PR6_CROP_REQUESTS.filter((request) => request.blocked.length === 0);
+    expect(withoutRecords.map((request) => request.id)).toEqual(['CR-06-01']);
+    expect(withoutRecords[0].kind).toBe('missing_print_text');
+    expect(pr6AdditionsFor('lesson2')).toEqual([]);
+  });
+
+  it('withholds blocked records even when their review state is approved', () => {
+    for (const entry of approvedCorpus) {
+      const document = PR6_DOCUMENTS.find((row) => row.id === entry.documentId)!;
+      const visible = studentReadingAnnotations(document, [entry]).some((row) => row.id === entry.id);
+      if (isBlockedByPending(entry.documentId, entry.unitId, entry.kind)) {
+        expect(visible, `${entry.id} must stay hidden while its crop is awaited`).toBe(false);
+      } else {
+        expect(visible, `${entry.id} is independent and must pass when approved`).toBe(true);
+      }
+    }
+  });
+
+  it('cannot be bypassed by writing the id into PR6_APPROVALS', () => {
+    const approvals = PR6_APPROVALS as Record<string, Review>;
+    const blockedEntry = PR6_ADDITIONS.find((entry) => entry.unitId === 'lughati-verse-6' && entry.kind === 'irab')!;
+    const freeEntry = PR6_ADDITIONS.find((entry) => entry.unitId === 'lughati-verse-1' && entry.kind === 'irab')!;
+    try {
+      approvals[blockedEntry.id] = APPROVED_SAFE;
+      approvals[freeEntry.id] = APPROVED_SAFE;
+
+      // The registry itself now reports «approved» …
+      expect(reviewFor(blockedEntry.id)).toEqual(APPROVED_SAFE);
+      expect(reviewFor(freeEntry.id)).toEqual(APPROVED_SAFE);
+
+      // … and the gate still refuses the crop-blocked record while allowing the free one.
+      const blockedWithRegistryApproval = { ...blockedEntry, review: reviewFor(blockedEntry.id) };
+      const freeWithRegistryApproval = { ...freeEntry, review: reviewFor(freeEntry.id) };
+      expect(studentReadingAnnotations(LUGHATI_READING, [blockedWithRegistryApproval])).toEqual([]);
+      expect(studentReadingAnnotations(LUGHATI_READING, [freeWithRegistryApproval])).toHaveLength(1);
+    } finally {
+      delete approvals[blockedEntry.id];
+      delete approvals[freeEntry.id];
+    }
+    expect(PR6_APPROVALS).toEqual({});
+  });
+});
+
+describe('PR6.1 source references: the Unit-3 poem points at its real location', () => {
+  it('never claims a verse position inside a lock that does not contain the poem', () => {
+    for (const entry of additionsOf('unit3-lesson1-ulama')) {
+      expect(entry.sourceRef).not.toContain('source-locks');
+      expect(entry.sourceRef).not.toContain('#ص74');
+      expect(entry.sourceRef).not.toContain('البيت-');
+    }
+  });
+
+  it('points each entry at the matching stanza of U3L1_POEM in the lesson data', () => {
+    const document = PR6_DOCUMENTS.find((row) => row.id === 'unit3-lesson1-ulama')!;
+    for (const entry of additionsOf('unit3-lesson1-ulama')) {
+      const index = document.units.findIndex((unit) => unit.id === entry.unitId);
+      expect(entry.sourceRef).toBe(`src/data/unit3Lesson1/content.ts#U3L1_POEM.stanzas[${index}]`);
+      const stanza = U3L1_POEM.stanzas[index];
+      expect(entry.sourceText).toBe(`${stanza.right} / ${stanza.left}`);
+    }
+    expect(lughatiSourceRefsStayOnTheLock()).toBe(true);
+  });
+
+  it('keeps documenting that the lock has no poem and no visual match was made', () => {
+    for (const entry of additionsOf('unit3-lesson1-ulama')) {
+      expect(entry.uncertaintyNote).toContain('قفل المصدر');
+      expect(entry.uncertaintyNote).toContain('مطابقة بصرية');
+      expect(entry.uncertaintyNote).toContain('ص٧٤');
+    }
+  });
+});
+
+/** Positive control: PR6.1 only re-pointed the Unit-3 poem, not every sourceRef. */
+function lughatiSourceRefsStayOnTheLock(): boolean {
+  return additionsOf('lesson3-lughati').every((entry) =>
+    entry.sourceRef.startsWith('docs/source-locks/lesson-03-lughati.md#'));
+}

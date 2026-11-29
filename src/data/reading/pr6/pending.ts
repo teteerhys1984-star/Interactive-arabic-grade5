@@ -8,6 +8,14 @@
  * Every request names lesson, page, position, why it is needed and which part of
  * the page must be photographed, so the owner can shoot it without re-uploading
  * the book.
+ *
+ * ── PR6.1: these requests are ENFORCED, not documented ──────────────────────
+ * Each request carries `blocked` selectors: the exact (document, unit, kind)
+ * records whose approval depends on that crop. `data/reading/blocking.ts` turns
+ * them into a lookup, and `studentReadingAnnotations` refuses to reveal a blocked
+ * record even when its review state is `approved`. Writing an id into
+ * `PR6_APPROVALS` therefore cannot bypass an awaited crop; only removing the
+ * request after the crop is reviewed can, and that is a deliberate data change.
  */
 
 export type CropKind =
@@ -15,6 +23,16 @@ export type CropKind =
   | 'unresolved_word'
   | 'unverified_diacritics'
   | 'transcription_not_in_lock';
+
+export type AdditionKind = 'explanation' | 'irab';
+
+/** Machine-checked statement of which records a crop holds back. */
+export interface BlockedSelector {
+  readonly documentId: string;
+  /** Unit ids of the document (as built from the lesson's source block). */
+  readonly units: readonly string[];
+  readonly kinds: readonly AdditionKind[];
+}
 
 export interface CropRequest {
   readonly id: string;
@@ -27,8 +45,13 @@ export interface CropRequest {
   /** Why the crop is required. */
   readonly reason: string;
   readonly kind: CropKind;
-  /** PR6 content that stays blocked until the crop arrives. */
+  /** Human-readable summary of what stays blocked until the crop arrives. */
   readonly blocks: string;
+  /**
+   * Records the gate must withhold while the crop is awaited.
+   * Empty only where no record exists yet (a whole text that is still missing).
+   */
+  readonly blocked: readonly BlockedSelector[];
 }
 
 export const PR6_CROP_REQUESTS: readonly CropRequest[] = [
@@ -42,6 +65,9 @@ export const PR6_CROP_REQUESTS: readonly CropRequest[] = [
       'قفل المصدر يسجّل نصّ القصيدة فجوةً معلنة (`LOCKED_SOURCE_GAPS.poemFullText`): المطبوع منه في بيانات الدرس العنوانُ واسم الشاعر وبنية المقاطع فقط، دون الأبيات.',
     kind: 'missing_print_text',
     blocks: 'شرح أبيات «بالرأي والرأي الآخر» وإعرابها، ومجموعتها في المرجع المركزي، وبالتالي كل عمل PR6 على الدرس الثاني.',
+    // No document exists for lesson 2, so there is no record to hold back yet.
+    // The request blocks the *creation* of that corpus, which the tests assert.
+    blocked: [],
   },
   {
     id: 'CR-06-02',
@@ -53,6 +79,7 @@ export const PR6_CROP_REQUESTS: readonly CropRequest[] = [
       'قفل المصدر يعلن أن الكلمة الأخيرة تُظهر «شَدّةً ونقطاً ملتبسة»، ولم تُثبَت بعد تكبير ١٢٠٠٪ ومطابقة OCR، فوسمها الدرس بموضع غير محسوم.',
     kind: 'unresolved_word',
     blocks: 'شرح البيت السادس وإعرابه، واكتمال إعراب القصيدة كلها (خمسة أبيات من ستة حتى وصول القصّة).',
+    blocked: [{ documentId: 'unit2-lesson3-bil-ilm', units: ['bil-ilm-verse-6'], kinds: ['explanation', 'irab'] }],
   },
   {
     id: 'CR-06-03',
@@ -63,7 +90,12 @@ export const PR6_CROP_REQUESTS: readonly CropRequest[] = [
     reason:
       'قفل المصدر §٥ يعلن أن الأبيات الأخرى ص٦٢ (خارج البيت السادس) تحتاج قصّات عالية الدقة لتأكيد الحركات حرفًا بحرف.',
     kind: 'unverified_diacritics',
-    blocks: 'اعتماد إعراب الأبيات ١–٥ (المؤلف الآن)؛ فالإعراب يتوقّف على الحركة، والرسم وحده لا يثبتها.',
+    blocks: 'اعتماد شرح الأبيات ١–٥ وإعرابها (المؤلف الآن)؛ فالإعراب يتوقّف على الحركة، والشرح يقتبس اللفظ نفسه.',
+    blocked: [{
+      documentId: 'unit2-lesson3-bil-ilm',
+      units: ['bil-ilm-verse-1', 'bil-ilm-verse-2', 'bil-ilm-verse-3', 'bil-ilm-verse-4', 'bil-ilm-verse-5'],
+      kinds: ['explanation', 'irab'],
+    }],
   },
   {
     id: 'CR-06-04',
@@ -75,6 +107,14 @@ export const PR6_CROP_REQUESTS: readonly CropRequest[] = [
       'قفل المصدر لا ينسخ نصّ القصيدة إطلاقًا (يسجّل العنوان والشاعر وعدد الأنشطة والفجوات فقط) مع أن `sourceMeta` يدّعي أن النصّ منسوخ فيه. فالنصّ المتاح هو نصّ بيانات الدرس، ولم يُتحقَّق منه بصريًا.',
     kind: 'transcription_not_in_lock',
     blocks: 'اعتماد شرح الأبيات الثمانية وإعرابها؛ المحتوى مؤلَّف لكن مصدر نصّه غير موثَّق في القفل.',
+    blocked: [{
+      documentId: 'unit3-lesson1-ulama',
+      units: [
+        'ulama-verse-1', 'ulama-verse-2', 'ulama-verse-3', 'ulama-verse-4',
+        'ulama-verse-5', 'ulama-verse-6', 'ulama-verse-7', 'ulama-verse-8',
+      ],
+      kinds: ['explanation', 'irab'],
+    }],
   },
   {
     id: 'CR-06-05',
@@ -85,7 +125,8 @@ export const PR6_CROP_REQUESTS: readonly CropRequest[] = [
     reason:
       'حركة فاء «سَرتُ» غير مثبَتة في القفل (تُحتمل «سِرْتُ»)، والقفل ينسخ الرسم لا الضبط، فلم تُبنَ قراءة ولا إعراب على حركة غير مؤكدة.',
     kind: 'unverified_diacritics',
-    blocks: 'تثبيت إعراب البيت السادس من «لُغَتي» (مؤلف الآن بملاحظة عدم يقين).',
+    blocks: 'اعتماد شرح البيت السادس وإعرابه من «لُغَتي» — أما الأبيات ١–٥ فلا تتوقّف على هذه القصّة.',
+    blocked: [{ documentId: 'lesson3-lughati', units: ['lughati-verse-6'], kinds: ['explanation', 'irab'] }],
   },
 ];
 
