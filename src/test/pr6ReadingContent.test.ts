@@ -377,6 +377,8 @@ const entryById = (id: string) => {
 describe('PR6.2 grammatical audit: 21 unblocked entries (لغتي ١–٥ · مخترع · الذكاء)', () => {
   it('fixes «لغتي» verses 1–5: اسم تكن/خبرها، نعت بعد نكرة، وفاعل «يضيره» المؤخر بلا ازدواج', () => {
     const v1Irab = entryById('pr6-lesson3-lughati-lughati-verse-1-irab').text;
+    expect(v1Irab).toContain('تَكُنْ: فعل مضارع ناقص مجزوم بـ«لَمْ» وعلامة جزمه السكون الظاهر.');
+    expect(v1Irab).not.toContain('لالتقاء الساكنين');
     expect(v1Irab).toContain('أُمُّ: اسم «تكن» مرفوع');
     expect(v1Irab).toContain('المُنى: خبر «تكن» منصوب');
     expect(v1Irab).not.toContain('أُمُّ: خبر «تكن»');
