@@ -23,7 +23,11 @@ const group = (additions: ReadingAddition[]): ReadingGroup => ({ document: LUGHA
 describe('reading and lesson-level parsing foundation', () => {
   it('uses the source poem unchanged and retains its vocabulary and activities', () => {
     expect(LUGHATI_READING.units.map((unit) => unit.text)).toEqual([...LESSON3_POEM.verses]);
-    expect(LUGHATI_ADDITIONS).toEqual([]);
+    // PR5 asserted an empty array. PR6 authors the lesson-3 corpus, so the
+    // contract becomes the one PR5 actually cares about: nothing reaches the
+    // student surface while the entries are unapproved.
+    expect(LUGHATI_ADDITIONS.length).toBeGreaterThan(0);
+    expect(studentAdditions(LUGHATI_READING, LUGHATI_ADDITIONS)).toEqual([]);
     render(<Lesson3StepRenderer step={LESSON3_STEPS[1]} />);
     expect(screen.getByText(LESSON3_POEM.verses[0])).toBeInTheDocument();
     expect(screen.queryByText('مرجع الإعراب')).not.toBeInTheDocument();

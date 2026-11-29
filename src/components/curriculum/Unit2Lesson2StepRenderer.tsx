@@ -7,6 +7,10 @@ import { getU2L2Activity, U2L2Activity, U2L2Interaction } from '../../data/unit2
 import { U2L2_STEP_CONTENT, U2L2Block } from '../../data/unit2Lesson2/content';
 import { clearDraft, readDraft, writeDraft } from '../../utils/draftStorage';
 import { getStudentBlockLines, isStudentBlockVisible } from './studentVisibility';
+import { ReadingExperience } from './reading/ReadingExperience';
+import { ReadingIrabLink } from './reading/ReadingIrabLink';
+import { DHAKAA_READING } from '../../data/reading/documents/dhakaa';
+import { DHAKAA_PR6_ADDITIONS } from '../../data/reading/pr6/dhakaa';
 
 const U2L2_DRAFT_SCOPE = 'unit2lesson2';
 const U2L2_CHECK_SCOPE = 'unit2lesson2-checks';
@@ -62,6 +66,12 @@ export const Unit2Lesson2StepRenderer: React.FC<{ step: LessonStep }> = ({ step 
         .map((block, index) => (
           <U2L2BlockView key={`${step.id}-${index}`} stepId={step.id} block={block} />
         ))}
+      {step.id === DHAKAA_READING.stepId && (
+        <>
+          <ReadingExperience mode="annotations" document={DHAKAA_READING} additions={DHAKAA_PR6_ADDITIONS} />
+          <ReadingIrabLink document={DHAKAA_READING} additions={DHAKAA_PR6_ADDITIONS} />
+        </>
+      )}
     </div>
   );
 };

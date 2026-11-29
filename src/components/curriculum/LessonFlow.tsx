@@ -3,7 +3,7 @@ import { Lesson, Unit } from '../../types/curriculum';
 import { LessonShell } from './LessonShell';
 import { StepRenderer } from './StepRenderer';
 import { LessonIrabReference } from './reading/LessonIrabReference';
-import { LUGHATI_ADDITIONS, LUGHATI_READING } from '../../data/reading/lesson3';
+import { readingGroupsForLesson } from '../../data/reading/pr6';
 
 /**
  * LessonFlow — the concrete lesson pipeline: LessonShell → StepRenderer.
@@ -24,9 +24,12 @@ export const LessonFlow: React.FC<{
     onExit={onExit}
     onGoHome={onGoHome}
     onSelectLesson={onSelectLesson}
-    lessonEndContent={lesson.metadata.id === 'lesson3' ? (
-      <LessonIrabReference lessonId={lesson.metadata.id} groups={[{ document: LUGHATI_READING, additions: LUGHATI_ADDITIONS }]} />
-    ) : null}
+    // One central reference at the end of the lesson, for every lesson that has
+    // authored reading groups. It renders nothing when no group has an approved,
+    // revealable parse, so no empty tab is ever created.
+    lessonEndContent={(
+      <LessonIrabReference lessonId={lesson.metadata.id} groups={readingGroupsForLesson(lesson.metadata.id)} />
+    )}
     renderStepContent={(step) => <StepRenderer step={step} />}
   />
 );

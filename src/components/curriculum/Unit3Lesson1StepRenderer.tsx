@@ -13,6 +13,10 @@ import { U3L1Block, U3L1_POEM, U3L1_STEP_CONTENT } from '../../data/unit3Lesson1
 import { U3L1_LISTENING_AUDIO_GAP, U3L1_LOCKED_SOURCE_NOTES } from '../../data/unit3Lesson1/sourceMeta';
 import { clearDraft, readDraft, writeDraft } from '../../utils/draftStorage';
 import { isStudentBlockVisible } from './studentVisibility';
+import { ReadingExperience } from './reading/ReadingExperience';
+import { ReadingIrabLink } from './reading/ReadingIrabLink';
+import { ULAMA_SIGHAR_READING } from '../../data/reading/documents/ulamaSighar';
+import { ULAMA_PR6_ADDITIONS } from '../../data/reading/pr6/ulamaSighar';
 import { u3l1RevealRecord, u3l1GuidanceNotice } from '../../data/unit3Lesson1/guidance';
 import './unit3Lesson1.css';
 
@@ -61,6 +65,12 @@ export const Unit3Lesson1StepRenderer: React.FC<{ step: LessonStep }> = ({ step 
         .map((block, index) => (
           <U3L1BlockView key={`${step.id}-${index}`} block={block} />
         ))}
+      {step.id === ULAMA_SIGHAR_READING.stepId && (
+        <>
+          <ReadingExperience mode="annotations" document={ULAMA_SIGHAR_READING} additions={ULAMA_PR6_ADDITIONS} />
+          <ReadingIrabLink document={ULAMA_SIGHAR_READING} additions={ULAMA_PR6_ADDITIONS} />
+        </>
+      )}
     </div>
   );
 };

@@ -19,6 +19,13 @@ export interface ReadingDocument {
   source: SourceReference;
   sourceLock: string;
   units: readonly ReadingUnit[];
+  /**
+   * PR6: a document whose printed content overlaps a guarded reveal surface
+   * (currently only the Lesson 3 p. 35 riddle). Annotations for a guarded
+   * document are withheld until the shared riddle guard allows disclosure,
+   * even when the entries themselves are approved.
+   */
+  guard?: 'riddle';
 }
 export interface ReadingAddition {
   id: string;
@@ -31,6 +38,12 @@ export interface ReadingAddition {
   /** Reference for the addition itself, not just the original textbook. */
   sourceRef: string;
   review: Review;
+  /**
+   * PR6: a declared source limit carried by the addition (unread diacritic,
+   * unresolved word, transcription not covered by the lock). Presence means the
+   * printed wording is NOT claimed as visually verified.
+   */
+  uncertaintyNote?: string;
 }
 
 /** Fail closed: never infer approval or disclosure safety from text existence. */

@@ -6,3 +6,12 @@
 .lesson-irab-reference summary { min-height: 44px; cursor: pointer; font-weight: 700; display: list-item; padding: .6rem 0; }
 .lesson-irab-reference summary:focus-visible { outline: 3px solid #176a52; outline-offset: 3px; }
 .reading-group + .reading-group { border-top: 1px solid var(--line, #dbe4e2); margin-top: 1rem; padding-top: 1rem; }
+
+/* ---- PR6: verse explanations, quotation lines, source limits and the link ---- */
+.reading-annotations { margin: 1rem 0; padding: 1rem; border: 1px solid var(--line, #dbe4e2); border-radius: 12px; background: #fff; }
+.reading-quotation { margin: .25rem 0 .5rem; padding-inline-start: .75rem; border-inline-start: 3px solid var(--line, #dbe4e2); font-weight: 600; overflow-wrap: anywhere; }
+.reading-uncertainty { margin: .35rem 0 .75rem; font-size: .9rem; line-height: 1.7; color: #6b4a12; background: #fdf6e3; border: 1px solid #f0dcae; border-radius: 8px; padding: .5rem .75rem; overflow-wrap: anywhere; }
+.reading-irab-link { margin: .75rem 0; font-size: .95rem; }
+.reading-irab-link a { color: #176a52; font-weight: 700; text-decoration: underline; text-underline-offset: 3px; }
+.reading-irab-link a:focus-visible { outline: 3px solid #176a52; outline-offset: 3px; border-radius: 4px; }
+.reading-group:target { outline: 3px solid #176a52; outline-offset: 4px; border-radius: 12px; }

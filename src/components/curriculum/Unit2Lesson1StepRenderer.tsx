@@ -7,6 +7,10 @@ import { getU2L1Activity, U2L1Activity, U2L1Interaction } from '../../data/unit2
 import { U2L1_STEP_CONTENT, U2L1Block } from '../../data/unit2Lesson1/content';
 import { clearDraft, readDraft, writeDraft } from '../../utils/draftStorage';
 import { isStudentBlockVisible } from './studentVisibility';
+import { ReadingExperience } from './reading/ReadingExperience';
+import { ReadingIrabLink } from './reading/ReadingIrabLink';
+import { MUKHTARI_READING } from '../../data/reading/documents/mukhtari';
+import { MUKHTARI_PR6_ADDITIONS } from '../../data/reading/pr6/mukhtari';
 
 const U2L1_DRAFT_SCOPE = 'unit2lesson1';
 const U2L1_CHECK_SCOPE = 'unit2lesson1-checks';
@@ -34,6 +38,15 @@ export const Unit2Lesson1StepRenderer: React.FC<{ step: LessonStep }> = ({ step 
         .map((block, index) => (
           <U2L1BlockView key={`${step.id}-${index}`} block={block} />
         ))}
+      {/* PR6: approved explanations for the reading text, then the link into the
+          lesson's single central parsing reference. Both render nothing while the
+          corpus is in review. */}
+      {step.id === MUKHTARI_READING.stepId && (
+        <>
+          <ReadingExperience mode="annotations" document={MUKHTARI_READING} additions={MUKHTARI_PR6_ADDITIONS} />
+          <ReadingIrabLink document={MUKHTARI_READING} additions={MUKHTARI_PR6_ADDITIONS} />
+        </>
+      )}
     </div>
   );
 };
