@@ -5,7 +5,7 @@ import { SourceBadge } from '../../common/SourceBadge';
 import './reading.css';
 
 /**
- * The reader owns only the original text and approved explanations.
+ * The reader owns only the original text and approved explanations (`kind === 'explanation'`).
  *
  * PR6 adds two things without changing that ownership:
  *  - `mode: 'annotations'` renders a «شرح الأبيات» section for a text whose
@@ -16,6 +16,12 @@ import './reading.css';
  *  - the link into the single central reference lives in `ReadingIrabLink`, so
  *    the lesson renderer decides where it sits and the reader never advertises
  *    an empty reference.
+ *
+ * Scope of `uncertaintyNote`: both `mode: 'reader'` and `mode: 'annotations'`
+ * filter to `kind === 'explanation'` only, so `ReadingExperience` renders
+ * `uncertaintyNote` strictly for explanation entries. Parsing (`kind === 'irab'`)
+ * entries and their `uncertaintyNote`s are never rendered here; they belong
+ * exclusively to `LessonIrabReference`.
  *
  * Every entry passes `studentReadingAnnotations`. That gate enforces approval,
  * source matching and disclosure safety, and it withholds a document marked
@@ -72,7 +78,16 @@ export const ReadingExperience: React.FC<{
         {document.units.map((unit) => <li key={unit.id}>
           <span>{unit.text}</span>
           {explanations.filter((entry) => entry.unitId === unit.id)
-            .map((entry) => <p className="reading-explanation" key={entry.id}>{entry.text}</p>)}
+            .map((entry) => (
+              <React.Fragment key={entry.id}>
+                <p className="reading-explanation">{entry.text}</p>
+                {entry.uncertaintyNote && (
+                  <p className="reading-uncertainty" role="note">
+                    <strong>حدّ مصدر معلن:</strong> {entry.uncertaintyNote}
+                  </p>
+                )}
+              </React.Fragment>
+            ))}
         </li>)}
       </ol>
     </section>

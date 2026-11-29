@@ -220,13 +220,26 @@ describe('PR6 surfaces: approved content renders per verse, with a working ancho
     expect(screen.queryByText('مرجع الإعراب')).not.toBeInTheDocument();
   });
 
-  it('carries the declared source limit with the approved entry instead of hiding it', () => {
+  it('renders uncertaintyNote on irab entries in LessonIrabReference, and only on explanation entries (never irab) in ReadingExperience reader mode', () => {
     const { clone, additions } = detachFromPending(BIL_ILM_READING, 'note');
-    const withNote = additions.find((entry) => entry.uncertaintyNote)!;
+    const withNote = additions.find((entry) => entry.kind === 'irab' && entry.uncertaintyNote)!;
     render(<LessonIrabReference lessonId="unit2-lesson3" groups={[{ document: clone, additions }]} />);
     const notes = screen.getAllByText('حدّ مصدر معلن:', { exact: false });
     expect(notes.length).toBeGreaterThan(0);
     expect(screen.getAllByText(withNote.uncertaintyNote!, { exact: false }).length).toBeGreaterThan(0);
+    cleanup();
+
+    const { clone: readerClone, additions: readerAdditions } = detachFromPending(LUGHATI_READING, 'reader-note');
+    const expWithNote = readerAdditions.find((entry) => entry.kind === 'explanation' && entry.uncertaintyNote)!;
+    const irabWithDistinctNote = readerAdditions.map((entry) =>
+      entry.kind === 'irab' && entry.uncertaintyNote
+        ? { ...entry, uncertaintyNote: 'IRAB-ONLY-UNCERTAINTY-NOTE' }
+        : entry,
+    );
+    render(<ReadingExperience mode="reader" document={readerClone} additions={irabWithDistinctNote} />);
+    expect(screen.getByText('حدّ مصدر معلن:', { exact: false })).toBeInTheDocument();
+    expect(screen.getByText(expWithNote.uncertaintyNote!, { exact: false })).toBeInTheDocument();
+    expect(screen.queryByText('IRAB-ONLY-UNCERTAINTY-NOTE', { exact: false })).not.toBeInTheDocument();
   });
 });
 

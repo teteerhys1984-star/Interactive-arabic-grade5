@@ -362,3 +362,138 @@ function lughatiSourceRefsStayOnTheLock(): boolean {
   return additionsOf('lesson3-lughati').every((entry) =>
     entry.sourceRef.startsWith('docs/source-locks/lesson-03-lughati.md#'));
 }
+
+/* ══════════════════════════════════════════════════════════════════════════
+   PR6.2 — grammatical and pedagogical audit corrections across the 49 entries,
+   without approving anything or lifting any pending-crop block.
+   ══════════════════════════════════════════════════════════════════════════ */
+
+const entryById = (id: string) => {
+  const found = PR6_ADDITIONS.find((entry) => entry.id === id);
+  if (!found) throw new Error(`missing PR6 entry ${id}`);
+  return found;
+};
+
+describe('PR6.2 grammatical audit: 21 unblocked entries (لغتي ١–٥ · مخترع · الذكاء)', () => {
+  it('fixes «لغتي» verses 1–5: اسم تكن/خبرها، نعت بعد نكرة، وفاعل «يضيره» المؤخر بلا ازدواج', () => {
+    const v1Irab = entryById('pr6-lesson3-lughati-lughati-verse-1-irab').text;
+    expect(v1Irab).toContain('تَكُنْ: فعل مضارع ناقص مجزوم بـ«لَمْ» وعلامة جزمه السكون الظاهر.');
+    expect(v1Irab).not.toContain('لالتقاء الساكنين');
+    expect(v1Irab).toContain('أُمُّ: اسم «تكن» مرفوع');
+    expect(v1Irab).toContain('المُنى: خبر «تكن» منصوب');
+    expect(v1Irab).not.toContain('أُمُّ: خبر «تكن»');
+    expect(v1Irab).not.toContain('مبتدأ ثانٍ');
+
+    const v3Irab = entryById('pr6-lesson3-lughati-lughati-verse-3-irab').text;
+    expect(v3Irab).toContain('في محل نصب نعت لـ«رابطةً»');
+    expect(v3Irab).not.toContain('في محل نصب حال');
+
+    const v4Irab = entryById('pr6-lesson3-lughati-lughati-verse-4-irab').text;
+    expect(v4Irab).toContain('تَباعُدُ: فاعل «يضيره» مؤخّر مرفوع');
+    // «يضيره» must not claim a hidden pronoun subject alongside «تباعدُ».
+    expect(v4Irab).not.toMatch(/يَضيرُهُ:[^.]*الفاعل ضمير مستتر/);
+    expect(v4Irab).toContain('بَينَ: ظرف مكان منصوب وعلامة نصبه الفتحة الظاهرة متعلق بـ«يضيره»');
+  });
+
+  it('fixes «مخترع من بلادي»: single اسم يكن، جمعاءَ توكيد مجرور بالفتحة، وحين ظرف زمان غير شرطي', () => {
+    const s1 = entryById('pr6-unit2-lesson1-mukhtari-mukhtari-s1-1-irab').text;
+    expect(s1).toContain('أَحَدٌ: اسم «يكن» مرفوع');
+    expect(s1).not.toMatch(/يَكُنْ:[^.]*واسمها ضمير مستتر/);
+    expect(s1).toContain('حُبًّا: مفعول لأجله منصوب');
+    expect(s1).not.toContain('مفعولًا مطلقًا');
+
+    const s2 = entryById('pr6-unit2-lesson1-mukhtari-mukhtari-s2-1-irab').text;
+    expect(s2).toContain('جَمْعَاءَ: توكيد معنوي لـ«البشريةِ» مجرور وعلامة جره الفتحة نيابةً عن الكسرة لأنه ممنوع من الصرف');
+    expect(s2).not.toContain('جَمْعَاءَ: حال');
+
+    const s5 = entryById('pr6-unit2-lesson1-mukhtari-mukhtari-s3-1-irab').text;
+    expect(s5).toContain('حِينَ: ظرف زمان منصوب وعلامة نصبه الفتحة متعلق بالفعل «اخترع»');
+    expect(s5).not.toContain('جواب «حين»');
+
+    const s6 = entryById('pr6-unit2-lesson1-mukhtari-mukhtari-s3-2-irab').text;
+    expect(s6).toMatch(/هَدَايَا:[^.]*وهو مضاف\.\s*الْعِلْمِ: مضاف إليه/);
+  });
+
+  it('fixes «الذكاء الاصطناعي»: مقول القول مع عنوان المتحدث، نون الوقاية في لكنني، ودلالة الاستفهام', () => {
+    for (const id of [
+      'pr6-unit2-lesson2-dhakaa-dhakaa-s4-1-irab',
+      'pr6-unit2-lesson2-dhakaa-dhakaa-s8-1-irab',
+      'pr6-unit2-lesson2-dhakaa-dhakaa-s9-1-irab',
+    ]) {
+      expect(entryById(id).text).toContain('مقول القول المقدّر');
+      expect(entryById(id).text).not.toContain('والجملة بعده في محل رفع خبر');
+    }
+
+    const s6 = entryById('pr6-unit2-lesson2-dhakaa-dhakaa-s6-1-irab').text;
+    expect(s6).toContain('إِذَنْ: حرف جواب واستنتاج مهمل');
+    expect(s6).toContain('في محل نصب مقول القول');
+
+    const s8 = entryById('pr6-unit2-lesson2-dhakaa-dhakaa-s8-1-irab').text;
+    expect(s8).toContain('الدهشة والاستيثاق');
+    expect(s8).not.toContain('للاستنكار');
+
+    const s9 = entryById('pr6-unit2-lesson2-dhakaa-dhakaa-s9-1-irab').text;
+    expect(s9).toContain('والنون للوقاية حرف مبني على الكسر لا محل له من الإعراب');
+    expect(s9).toContain('والياء ضمير متصل مبني على السكون في محل نصب اسم «لكنَّ»');
+    expect(s9).not.toContain('«نِي»: ضمير');
+  });
+});
+
+describe('PR6.2 grammatical audit: settled fixes & preserved source holds in the 28 blocked entries', () => {
+  it('fixes يهدينا، يأتينا، سريعاً، نِعْمَ، ما دام، وفينا in «العلماء الصغار»', () => {
+    const v1 = entryById('pr6-unit3-lesson1-ulama-ulama-verse-1-irab').text;
+    expect(v1).toContain('يَهْدينا: فعل مضارع مرفوع وعلامة رفعه الضمة المقدّرة على الياء للثقل');
+    expect(v1).not.toMatch(/يَهْدينا:[^.]*الألف للتعذّر/);
+
+    const v3 = entryById('pr6-unit3-lesson1-ulama-ulama-verse-3-irab').text;
+    expect(v3).toContain('سَرِيعاً: حال منصوبة مقدّمة');
+    expect(v3).toContain('يَأْتِينا: فعل مضارع مرفوع وعلامة رفعه الضمة المقدّرة على الياء للثقل');
+    expect(v3).not.toMatch(/يَأْتِينا:[^.]*الألف للتعذّر/);
+
+    const v4 = entryById('pr6-unit3-lesson1-ulama-ulama-verse-4-irab').text;
+    const nimaMatches = v4.match(/نِعْمَ: فعل ماضٍ جامد لإنشاء المدح، مبني على الفتح، لا محل له من الإعراب\./g) ?? [];
+    expect(nimaMatches).toHaveLength(2);
+    expect(v4).toContain('والمخصوص بالمدح محذوف');
+
+    const v6Exp = entryById('pr6-unit3-lesson1-ulama-ulama-verse-6-explanation').text;
+    expect(v6Exp).not.toContain('استمرار الشرط');
+
+    const v8 = entryById('pr6-unit3-lesson1-ulama-ulama-verse-8-irab').text;
+    expect(v8).toContain('في محل جر بحرف الجر «في»');
+    expect(v8).not.toMatch(/فِينَا:[^.]*مضاف إليه/);
+  });
+
+  it('keeps «لا تخشى / لا تخشَ» and «مشكلة» explicitly suspended pending CR-06-04 without guessing', () => {
+    const v5 = entryById('pr6-unit3-lesson1-ulama-ulama-verse-5-irab');
+    expect(v5.text).toContain('والحسم معلّق بقصّة ص٧٤');
+    expect(v5.uncertaintyNote).toContain('موقوف على التثبّت البصري');
+    // Never asserts deletion of alif as a settled fact while the printed string carries «تَخْشَى».
+    expect(v5.text).not.toContain('تَخْشَى: فعل مضارع مجزوم بـ«لا» وعلامة جزمه حذف حرف العلة');
+
+    const v3 = entryById('pr6-unit3-lesson1-ulama-ulama-verse-3-irab');
+    expect(v3.uncertaintyNote).toContain('مشكلة');
+  });
+
+  it('fixes الفتحة الظاهرة before ألف الإطلاق، اكتسابا، وجملة خبر نوره in «بالعلم ترقى» while leaving verse 6 bare', () => {
+    for (const unitNum of [1, 2, 4, 5]) {
+      const irab = entryById(`pr6-unit2-lesson3-bil-ilm-bil-ilm-verse-${unitNum}-irab`).text;
+      expect(irab).not.toContain('الفتحة المقدّرة على ما قبل ألف الإطلاق');
+      expect(irab).toContain('الفتحة الظاهرة');
+    }
+    const v4 = entryById('pr6-unit2-lesson3-bil-ilm-bil-ilm-verse-4-irab').text;
+    expect(v4).toContain('اكْتِسابا: مفعول لأجله منصوب');
+    expect(v4).not.toContain('اكْتِسابا: مفعول مطلق');
+
+    const v5 = entryById('pr6-unit2-lesson3-bil-ilm-bil-ilm-verse-5-irab').text;
+    expect(v5).toContain('في محل رفع خبر المبتدأ «نوره»');
+
+    expect(bareUnitIds('unit2-lesson3-bil-ilm')).toEqual(['bil-ilm-verse-6']);
+  });
+
+  it('keeps «سرتُ» suspended in «لغتي» verse 6 while fixing the clause structure around it', () => {
+    const v6 = entryById('pr6-lesson3-lughati-lughati-verse-6-irab');
+    expect(v6.uncertaintyNote).toContain('حركة فاء الفعل «سَرتُ» غير مثبَتة');
+    expect(v6.text).not.toContain('كَيفَ: اسم استفهام');
+    expect(v6.text).toContain('خبر المبتدأ «أنا»');
+  });
+});
