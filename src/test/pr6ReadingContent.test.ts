@@ -449,7 +449,8 @@ describe('PR6.2 grammatical audit: settled fixes & preserved source holds in the
     expect(v3).not.toMatch(/يَأْتِينا:[^.]*الألف للتعذّر/);
 
     const v4 = entryById('pr6-unit3-lesson1-ulama-ulama-verse-4-irab').text;
-    expect(v4).not.toMatch(/نِعْمَ:[^.]*لا محل له من الإعراب/);
+    const nimaMatches = v4.match(/نِعْمَ: فعل ماضٍ جامد لإنشاء المدح، مبني على الفتح، لا محل له من الإعراب\./g) ?? [];
+    expect(nimaMatches).toHaveLength(2);
     expect(v4).toContain('والمخصوص بالمدح محذوف');
 
     const v6Exp = entryById('pr6-unit3-lesson1-ulama-ulama-verse-6-explanation').text;
