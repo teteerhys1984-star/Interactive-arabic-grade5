@@ -93,6 +93,32 @@ describe('PR6 corpus: coverage of the main reading texts', () => {
     }
   });
 
+  it('covers every original «مخترع من بلادي» sentence with sourced explanation and full irab', () => {
+    const document = PR6_DOCUMENTS.find((row) => row.id === 'unit2-lesson1-mukhtari')!;
+    const additions = additionsOf(document.id);
+    expect(document.units).toHaveLength(6);
+    expect(additions).toHaveLength(12);
+
+    for (const [index, unit] of document.units.entries()) {
+      for (const kind of ['explanation', 'irab'] as const) {
+        const matches = additions.filter((entry) => entry.unitId === unit.id && entry.kind === kind);
+        expect(matches).toHaveLength(1);
+        const [entry] = matches;
+        expect(entry.documentId).toBe(document.id);
+        expect(entry.sourceText).toBe(unit.text);
+        expect(entry.sourceRef).toBe(`${document.sourceLock}#ص41-الجملة-${index + 1}`);
+        expect(entry.text.trim().length).toBeGreaterThan(40);
+        expect(entry.review.status).toBe('in_review');
+      }
+    }
+
+    for (const unitId of ['mukhtari-s2-1', 'mukhtari-s2-2', 'mukhtari-s3-1']) {
+      expect(additions.find((entry) => entry.unitId === unitId && entry.kind === 'irab')?.uncertaintyNote)
+        .toBeTruthy();
+    }
+    expect(PR6_APPROVALS).toEqual({});
+  });
+
   it('keeps every authored explanation on the verse it belongs to and attaches it verbatim', () => {
     for (const group of PR6_GROUPS) {
       for (const entry of group.additions) {
@@ -109,8 +135,8 @@ describe('PR6 corpus: coverage of the main reading texts', () => {
   it('uses unique ids for every entry', () => {
     const ids = PR6_ADDITIONS.map((entry) => entry.id);
     expect(new Set(ids).size).toBe(ids.length);
-    // لغتي ١٢ · العلماء الصغار ١٦ · بالعلم ترقى ١٠ · مخترع من بلادي ٦ · الذكاء الاصطناعي ٥
-    expect(PR6_ADDITIONS.length).toBe(49);
+    // لغتي ١٢ · العلماء الصغار ١٦ · بالعلم ترقى ١٠ · مخترع من بلادي ١٢ · الذكاء الاصطناعي ٥
+    expect(PR6_ADDITIONS.length).toBe(55);
   });
 
   it('separates the groups per document and keeps lessons apart', () => {
@@ -249,9 +275,9 @@ describe('PR6.1 gate: an awaited crop withholds the records it names', () => {
     }
   });
 
-  it('splits the corpus exactly: 28 withheld records and 21 free ones', () => {
+  it('splits the corpus exactly: 28 withheld records and 27 free ones', () => {
     expect(blockedAdditionIds()).toHaveLength(28);
-    expect(unblockedAdditionIds()).toHaveLength(21);
+    expect(unblockedAdditionIds()).toHaveLength(27);
     expect(blockedAdditionIds().length + unblockedAdditionIds().length).toBe(PR6_ADDITIONS.length);
     // Withheld: the whole p62 poem (5+1 verses) and the whole p74 poem.
     expect(blockedAdditionIds().filter((id) => id.includes('bil-ilm'))).toHaveLength(10);
@@ -364,7 +390,7 @@ function lughatiSourceRefsStayOnTheLock(): boolean {
 }
 
 /* ══════════════════════════════════════════════════════════════════════════
-   PR6.2 — grammatical and pedagogical audit corrections across the 49 entries,
+   PR6.2 / Mukhtari batch — grammatical and pedagogical audit regressions,
    without approving anything or lifting any pending-crop block.
    ══════════════════════════════════════════════════════════════════════════ */
 
@@ -374,7 +400,7 @@ const entryById = (id: string) => {
   return found;
 };
 
-describe('PR6.2 grammatical audit: 21 unblocked entries (لغتي ١–٥ · مخترع · الذكاء)', () => {
+describe('PR6 grammatical audit: 27 unblocked entries (لغتي ١–٥ · مخترع · الذكاء)', () => {
   it('fixes «لغتي» verses 1–5: اسم تكن/خبرها، نعت بعد نكرة، وفاعل «يضيره» المؤخر بلا ازدواج', () => {
     const v1Irab = entryById('pr6-lesson3-lughati-lughati-verse-1-irab').text;
     expect(v1Irab).toContain('تَكُنْ: فعل مضارع ناقص مجزوم بـ«لَمْ» وعلامة جزمه السكون الظاهر.');
@@ -409,6 +435,8 @@ describe('PR6.2 grammatical audit: 21 unblocked entries (لغتي ١–٥ · م�
     const s5 = entryById('pr6-unit2-lesson1-mukhtari-mukhtari-s3-1-irab').text;
     expect(s5).toContain('حِينَ: ظرف زمان منصوب وعلامة نصبه الفتحة متعلق بالفعل «اخترع»');
     expect(s5).not.toContain('جواب «حين»');
+    expect(s5).toContain('عَلَى سَطْحِ: جار ومجرور متعلقان بـ«تولّد»');
+    expect(s5).toContain('مِنْ دُونِ: جار ومجرور متعلقان بـ«يختصر»');
 
     const s6 = entryById('pr6-unit2-lesson1-mukhtari-mukhtari-s3-2-irab').text;
     expect(s6).toMatch(/هَدَايَا:[^.]*وهو مضاف\.\s*الْعِلْمِ: مضاف إليه/);
