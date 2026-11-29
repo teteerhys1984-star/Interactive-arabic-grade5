@@ -13,6 +13,10 @@ import { U2L3Block, U2L3_POEM, U2L3_STEP_CONTENT } from '../../data/unit2Lesson3
 import { U2L3_LISTENING_AUDIO_GAP, U2L3_LOCKED_SOURCE_NOTES } from '../../data/unit2Lesson3/sourceMeta';
 import { clearDraft, readDraft, writeDraft } from '../../utils/draftStorage';
 import { isStudentBlockVisible } from './studentVisibility';
+import { ReadingExperience } from './reading/ReadingExperience';
+import { ReadingIrabLink } from './reading/ReadingIrabLink';
+import { BIL_ILM_READING } from '../../data/reading/documents/bilIlmTarqa';
+import { BIL_ILM_PR6_ADDITIONS } from '../../data/reading/pr6/bilIlmTarqa';
 import './unit2Lesson3.css';
 
 /**
@@ -56,6 +60,12 @@ export const Unit2Lesson3StepRenderer: React.FC<{ step: LessonStep }> = ({ step 
         .map((block, index) => (
           <U2L3BlockView key={`${step.id}-${index}`} block={block} />
         ))}
+      {step.id === BIL_ILM_READING.stepId && (
+        <>
+          <ReadingExperience mode="annotations" document={BIL_ILM_READING} additions={BIL_ILM_PR6_ADDITIONS} />
+          <ReadingIrabLink document={BIL_ILM_READING} additions={BIL_ILM_PR6_ADDITIONS} />
+        </>
+      )}
     </div>
   );
 };

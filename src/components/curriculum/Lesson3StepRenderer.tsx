@@ -8,6 +8,7 @@ import { LESSON3_STEP_CONTENT, Lesson3Block } from '../../data/lesson3/content';
 import { clearDraft, readDraft, writeDraft } from '../../utils/draftStorage';
 import { isStudentBlockVisible } from './studentVisibility';
 import { ReadingExperience } from './reading/ReadingExperience';
+import { ReadingIrabLink } from './reading/ReadingIrabLink';
 import { LUGHATI_ADDITIONS, LUGHATI_READING } from '../../data/reading/lesson3';
 import {
   areRiddleFieldsComplete,
@@ -44,7 +45,12 @@ export const Lesson3StepRenderer: React.FC<{ step: LessonStep }> = ({ step }) =>
         .filter((block) => isStudentBlockVisible('lesson3', step.id, block))
         .map((block, index) => (
           step.id === LUGHATI_READING.stepId && block === LESSON3_STEP_CONTENT['l3-s2'].blocks[0] ? (
-            <ReadingExperience key="lughati-reading" document={LUGHATI_READING} additions={LUGHATI_ADDITIONS} />
+            <React.Fragment key="lughati-reading">
+              <ReadingExperience document={LUGHATI_READING} additions={LUGHATI_ADDITIONS} />
+              {/* PR6: link into this lesson's central reference; renders only when
+                  an approved, revealable parse exists. */}
+              <ReadingIrabLink document={LUGHATI_READING} additions={LUGHATI_ADDITIONS} />
+            </React.Fragment>
           ) : <Lesson3BlockView key={`${step.id}-${index}`} block={block} />
         ))}
     </div>
