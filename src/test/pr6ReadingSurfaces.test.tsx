@@ -220,13 +220,20 @@ describe('PR6 surfaces: approved content renders per verse, with a working ancho
     expect(screen.queryByText('مرجع الإعراب')).not.toBeInTheDocument();
   });
 
-  it('carries the declared source limit with the approved entry instead of hiding it', () => {
+  it('carries the declared source limit with the approved entry instead of hiding it (in reference, annotations, and reader modes)', () => {
     const { clone, additions } = detachFromPending(BIL_ILM_READING, 'note');
     const withNote = additions.find((entry) => entry.uncertaintyNote)!;
     render(<LessonIrabReference lessonId="unit2-lesson3" groups={[{ document: clone, additions }]} />);
     const notes = screen.getAllByText('حدّ مصدر معلن:', { exact: false });
     expect(notes.length).toBeGreaterThan(0);
     expect(screen.getAllByText(withNote.uncertaintyNote!, { exact: false }).length).toBeGreaterThan(0);
+    cleanup();
+
+    const { clone: readerClone, additions: readerAdditions } = detachFromPending(LUGHATI_READING, 'reader-note');
+    const readerWithNote = readerAdditions.find((entry) => entry.kind === 'explanation' && entry.uncertaintyNote)!;
+    render(<ReadingExperience mode="reader" document={readerClone} additions={readerAdditions} />);
+    expect(screen.getByText('حدّ مصدر معلن:', { exact: false })).toBeInTheDocument();
+    expect(screen.getByText(readerWithNote.uncertaintyNote!, { exact: false })).toBeInTheDocument();
   });
 });
 

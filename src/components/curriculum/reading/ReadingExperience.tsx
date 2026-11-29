@@ -72,7 +72,16 @@ export const ReadingExperience: React.FC<{
         {document.units.map((unit) => <li key={unit.id}>
           <span>{unit.text}</span>
           {explanations.filter((entry) => entry.unitId === unit.id)
-            .map((entry) => <p className="reading-explanation" key={entry.id}>{entry.text}</p>)}
+            .map((entry) => (
+              <React.Fragment key={entry.id}>
+                <p className="reading-explanation">{entry.text}</p>
+                {entry.uncertaintyNote && (
+                  <p className="reading-uncertainty" role="note">
+                    <strong>حدّ مصدر معلن:</strong> {entry.uncertaintyNote}
+                  </p>
+                )}
+              </React.Fragment>
+            ))}
         </li>)}
       </ol>
     </section>
