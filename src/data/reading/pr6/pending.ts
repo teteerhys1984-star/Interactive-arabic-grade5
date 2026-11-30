@@ -42,7 +42,7 @@ export interface BlockedSelector {
   readonly kinds: readonly AdditionKind[];
 }
 
-export type CropSearchOutcome = 'full_text_found' | 'full_text_not_found' | 'word_not_resolved';
+export type CropSearchOutcome = 'full_text_found' | 'full_text_not_found' | 'word_not_resolved' | 'diacritics_not_verified' | 'partial_source_conflict';
 
 /** One place that was actually searched, and what it did or did not yield. */
 export interface SearchedArea {
@@ -220,6 +220,25 @@ export const PR6_CR0602_SOURCE_SEARCH: CropSourceSearch = {
     'الكلمة المطبوعة نفسها غير قابلة للتمييز من الصورة الموصوفة في القفل، وقراءات الفيديوهات التعليمية متعارضة ولا تُطابق صورة الصفحة أو طبعتها. كما أن قواعد المشروع (README.md §٥) لا تجيز اعتماد نص من الويب أو ملف خارجي دون موافقة صريحة من المالك ومصدر محدد؛ لذلك لا تُعتمد أي قراءة من تلك المواد. حسم الكلمة يتطلب تصريحاً صريحاً من المالك أو قصّة عالية الدقة للصفحة ٦٢ تُظهر الكلمة وسياقها.',
 };
 
+/** CR-06-03: the owner supplied an excerpt; verse 5 conflicts with the old lock. */
+export const PR6_CR0603_SOURCE_SEARCH: CropSourceSearch = {
+  checkedOn: '2026-11-30',
+  auditRef: 'docs/source-audits/unit2-lesson3-verses1-5-search-cr-06-03.md',
+  outcome: 'partial_source_conflict',
+  recordsAuthored: 0,
+  searched: [
+    { area: 'صورة القصيدة المرسلة من المالك', findings: 'تظهر الأبيات ١–٥ وحركاتها الظاهرة؛ الصورة محفوظة في docs/source-audits/assets/cr-06-03-owner-poem.png. عنوانها «بالعلم نرقى»، وعجز البيت الخامس يقرأ «جَلَّ» لا «جَلَّلَ» كما في القفل السابق.' },
+    { area: 'قفل المصدر وبيانات الدرس والإضافات', findings: 'الأبيات ١–٤ راجعناها مقابل الصورة وعدّلنا الرسم ليحفظ الحركات الظاهرة فقط. نقلنا رسم البيت الخامس من الصورة وأبقينا شرحه وإعرابه محجوبين بسبب اختلاف الفعل مع القفل السابق.' },
+    { area: 'المرفقات الأصلية المشار إليها في القفل', findings: 'صورة الصفحة الأصلية image-2.png غير متاحة في بيئة العمل؛ المرفق الجديد لا يُظهر رقم الصفحة أو معجمها، فلا يمكن التسوية بين النسختين منه وحده.' },
+  ],
+  attested: [
+    'الأبيات ١–٤ في الصورة قابلة للقراءة بشطريها، ولا تُستنتج حركات لم تطبع فيها.',
+    'في البيت الخامس تقرأ الصورة «نُورُه جَلَّ الهِضَابا»؛ القفل السابق يسجل «نُورُهُ جَلَّلَ الهِضابا».',
+    'الصورة تسمي القصيدة «بالعلم نرقى»، بينما قفل الدرس يذكر «بالعلم ترقى»؛ العنوان خارج نطاق هذه الدفعة ولم يُغيّر.',
+  ],
+  whyNotSufficient: 'اختلاف لفظ الفعل وعنوان القصيدة عن القفل القديم يحتاج صورة الأصل ص٦٢، بما فيها البيت الخامس ومعجم الصفحة والعنوان، لتحديد العلاقة بين المصدرين قبل الجزم بشرح الفعل ومتعلقه. البيت السادس مستقل تحت CR-06-02.',
+};
+
 export const PR6_CROP_REQUESTS: readonly CropRequest[] = [
   {
     id: 'CR-06-01',
@@ -253,15 +272,16 @@ export const PR6_CROP_REQUESTS: readonly CropRequest[] = [
     id: 'CR-06-03',
     lessonId: 'unit2-lesson3',
     page: 62,
-    position: 'الأبيات ١–٥ كاملة (الشطران)',
-    part: 'خمس قصّات، قصّة لكل بيت، بدقة عالية تُظهر الحركات على كل حرف',
+    position: 'البيت الخامس: «جَلَّ» في الصورة الجديدة مقابل «جَلَّلَ» في القفل السابق',
+    part: 'صورة أصل الصفحة ٦٢ أو قصّة واضحة لعجز البيت الخامس مع مدخل معجمه وعنوان القصيدة',
     reason:
-      'قفل المصدر §٥ يعلن أن الأبيات الأخرى ص٦٢ (خارج البيت السادس) تحتاج قصّات عالية الدقة لتأكيد الحركات حرفًا بحرف.',
-    kind: 'unverified_diacritics',
-    blocks: 'اعتماد شرح الأبيات ١–٥ وإعرابها (المؤلف الآن)؛ فالإعراب يتوقّف على الحركة، والشرح يقتبس اللفظ نفسه.',
+      'صورة المالك تقرأ «جَلَّ» وعنوانها «بالعلم نرقى»، والقفل السابق يقرأ «جَلَّلَ» وعنوانه «بالعلم ترقى»؛ لم تتوفر صورة الصفحة الأصلية لتفسير الاختلاف.',
+    kind: 'transcription_not_in_lock',
+    verification: PR6_CR0603_SOURCE_SEARCH,
+    blocks: 'شرح البيت الخامس وإعرابه حتى مقارنة الصورة بأصل الصفحة وتفسير اختلاف الفعل.',
     blocked: [{
       documentId: 'unit2-lesson3-bil-ilm',
-      units: ['bil-ilm-verse-1', 'bil-ilm-verse-2', 'bil-ilm-verse-3', 'bil-ilm-verse-4', 'bil-ilm-verse-5'],
+      units: ['bil-ilm-verse-5'],
       kinds: ['explanation', 'irab'],
     }],
   },

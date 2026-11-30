@@ -10,8 +10,9 @@ import { stanzaUnits } from '../sentences';
  * sees. Verse 6 is registered as a unit on purpose: it is the anchor that proves
  * the verse was NOT annotated, rather than silently dropped.
  *
- * Source limits (lock, §٥): the last word of the first hemistich of verse 6 is
- * unresolved, and diacritics of the other verses need higher-resolution crops.
+ * The owner-supplied excerpt was checked for verses 1–5. Verse 5 differs
+ * from the older lock; its interpretation remains blocked pending the original
+ * page. The last word of verse 6 remains a separate unresolved source limit.
  */
 const block = U2L3_STEP_CONTENT['u2l3-s2'].blocks.find((entry) => entry.kind === 'poem');
 if (!block || block.kind !== 'poem') throw new Error('Unit 2 Lesson 3 poem source block changed');

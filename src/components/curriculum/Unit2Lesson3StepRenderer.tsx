@@ -35,6 +35,7 @@ const U2L3_DRAFT_SCOPE = 'unit2lesson3';
 // Unknown notes fail closed rather than exposing internal audit details.
 const STUDENT_SOURCE_NOTES: Record<string, string> = {
   [U2L3_LOCKED_SOURCE_NOTES.openingRiddle]: 'اللفظان في الإطار مثبتان. بعض الحركات الدقيقة فقط تحتاج صورة أوضح.',
+  [U2L3_LOCKED_SOURCE_NOTES.poemFifthStanza]: 'يختلف لفظ البيت الخامس بين مصدرين؛ لا يزال التحقق من النص جاريًا.',
   [U2L3_LOCKED_SOURCE_NOTES.poemLastStanza]: 'الكلمة الأخيرة في الشطر الأول غير واضحة في الصورة المتاحة، لذلك لم نكتبها. الشطر الثاني مثبت.',
   [U2L3_LOCKED_SOURCE_NOTES.finalEvaluationDiagram]: 'بعض البطاقات والدوائر فارغة في الكتاب. اكتب عملك وفق المثال؛ لا تضع المنصة إجابات في الفراغات.',
   [U2L3_LOCKED_SOURCE_NOTES.handwritingWords]: 'شاهد أشكال الخط في الكتاب ونفّذها يدويًا على ورقة مسطّرة؛ لا يعرضها خط الحاسوب كما رُسمت.',
