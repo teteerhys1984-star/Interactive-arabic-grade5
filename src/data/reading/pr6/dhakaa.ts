@@ -6,8 +6,10 @@ import { buildAdditions } from './build';
  * Unit 2, Lesson 2 「الذَّكاءُ الاصطِناعيُّ」 — reading text of p. 51.
  *
  * Prose requirement: a complete parse of at least five whole sentences; five are
- * parsed here — two narration lines and three dialogue lines, chosen so the
- * sample covers both printed sections of the text.
+ * parsed here. All five come from the second printed section of the text (the
+ * dialogue section, -٢-): four are dialogue units, and the fifth is a narration
+ * unit that carries direct speech. No unit of the first, narration, section is
+ * among the parsed sample.
  *
  * Each of the thirteen source units now also carries a separately sourced
  * explanation tied to the printed wording and its place in the narration or
