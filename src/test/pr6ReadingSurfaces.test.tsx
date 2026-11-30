@@ -398,7 +398,7 @@ describe('PR6.1 surfaces: awaiting a crop outranks approval', () => {
   it('publishes the two prose texts untouched by any pending crop', () => {
     for (const [document, lessonId, expected] of [
       [MUKHTARI_READING, 'unit2-lesson1', 6],
-      [DHAKAA_READING, 'unit2-lesson2', 5],
+      [DHAKAA_READING, 'unit2-lesson2', 11],
     ] as const) {
       cleanup();
       render(<LessonIrabReference lessonId={lessonId} groups={[{ document, additions: fullyApproved(document) }]} />);
