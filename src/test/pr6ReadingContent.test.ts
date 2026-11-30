@@ -481,7 +481,7 @@ describe('CR-06-04: the p.74 poem was searched and is not in the project', () =>
     expect(lughatiRequest.verification?.outcome).toBe('diacritics_not_verified');
     expect(lughatiRequest.verification?.recordsAuthored).toBe(0);
     expect(lughatiRequest.verification?.auditRef).toBe('docs/source-audits/lughati-verse6-diacritics-cr-06-05.md');
-    expect(CR0605_AUDIT_DOC).toContain('لا نختار بين «سَرتُ» و«سِرتُ»');
+    expect(CR0605_AUDIT_DOC).toContain('لا نختار بين «سَرتُ» و«سِرْتُ»');
     expect(lughatiRequest.blocked).toEqual([{ documentId: 'lesson3-lughati', units: ['lughati-verse-6'], kinds: ['explanation', 'irab'] }]);
   });
 
