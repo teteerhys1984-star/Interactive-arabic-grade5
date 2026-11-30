@@ -18,6 +18,7 @@ import CR0601_AUDIT_DOC from '../../docs/source-audits/lesson2-poem-full-text-se
 import CR0602_AUDIT_DOC from '../../docs/source-audits/unit2-lesson3-verse6-word-search-cr-06-02.md?raw';
 import CR0603_AUDIT_DOC from '../../docs/source-audits/unit2-lesson3-verses1-5-search-cr-06-03.md?raw';
 import CR0604_AUDIT_DOC from '../../docs/source-audits/unit3-lesson1-page-74-poem-search-cr-06-04.md?raw';
+import CR0605_AUDIT_DOC from '../../docs/source-audits/lughati-verse6-diacritics-cr-06-05.md?raw';
 import BIL_ILM_LOCK from '../../docs/source-locks/unit2-lesson-03-bil-ilmi-tarqa.md?raw';
 import { U2L3_POEM } from '../data/unit2Lesson3/content';
 import { studentAdditions } from '../data/reading/model';
@@ -474,9 +475,14 @@ describe('CR-06-04: the p.74 poem was searched and is not in the project', () =>
   it('keeps each completed search attached to its matching request only', () => {
     const withSearch = PR6_CROP_REQUESTS.filter((entry) => entry.verification);
     expect(withSearch.map((entry) => entry.id)).toEqual([
-      'CR-06-01', 'CR-06-02', 'CR-06-03', 'CR-06-04',
+      'CR-06-01', 'CR-06-02', 'CR-06-03', 'CR-06-04', 'CR-06-05',
     ]);
-    expect(PR6_CROP_REQUESTS.find((entry) => entry.id === 'CR-06-05')!.verification).toBeUndefined();
+    const lughatiRequest = PR6_CROP_REQUESTS.find((entry) => entry.id === 'CR-06-05')!;
+    expect(lughatiRequest.verification?.outcome).toBe('diacritics_not_verified');
+    expect(lughatiRequest.verification?.recordsAuthored).toBe(0);
+    expect(lughatiRequest.verification?.auditRef).toBe('docs/source-audits/lughati-verse6-diacritics-cr-06-05.md');
+    expect(CR0605_AUDIT_DOC).toContain('لا نختار بين «سَرتُ» و«سِرتُ»');
+    expect(lughatiRequest.blocked).toEqual([{ documentId: 'lesson3-lughati', units: ['lughati-verse-6'], kinds: ['explanation', 'irab'] }]);
   });
 
   it('authored nothing from the search: 16 ulama records exist but stay blocked, in review and invisible', () => {
@@ -830,10 +836,10 @@ describe('CR-06-01: the lesson-2 poem was searched and is not in the project', (
   it('keeps each completed search attached to its matching request', () => {
     const withSearch = PR6_CROP_REQUESTS.filter((entry) => entry.verification);
     expect(withSearch.map((entry) => entry.id)).toEqual([
-      'CR-06-01', 'CR-06-02', 'CR-06-03', 'CR-06-04',
+      'CR-06-01', 'CR-06-02', 'CR-06-03', 'CR-06-04', 'CR-06-05',
     ]);
     for (const other of PR6_CROP_REQUESTS.filter(
-      (entry) => !['CR-06-01', 'CR-06-02', 'CR-06-03', 'CR-06-04'].includes(entry.id),
+      (entry) => !['CR-06-01', 'CR-06-02', 'CR-06-03', 'CR-06-04', 'CR-06-05'].includes(entry.id),
     )) {
       expect(other.verification).toBeUndefined();
     }
