@@ -119,6 +119,42 @@ describe('PR6 corpus: coverage of the main reading texts', () => {
     expect(PR6_APPROVALS).toEqual({});
   });
 
+  it('covers every original «الذكاء الاصطناعي» unit with sourced explanation and keeps exactly the five existing irab', () => {
+    const document = PR6_DOCUMENTS.find((row) => row.id === 'unit2-lesson2-dhakaa')!;
+    const additions = additionsOf(document.id);
+    expect(document.units).toHaveLength(13);
+    expect(additions).toHaveLength(18);
+
+    for (const [index, unit] of document.units.entries()) {
+      const matches = additions.filter((entry) => entry.unitId === unit.id && entry.kind === 'explanation');
+      expect(matches).toHaveLength(1);
+      const [entry] = matches;
+      expect(entry.documentId).toBe(document.id);
+      expect(entry.sourceText).toBe(unit.text);
+      expect(entry.sourceRef).toBe(`${document.sourceLock}#ص51-الجملة-${index + 1}`);
+      expect(entry.text.trim().length).toBeGreaterThan(40);
+      expect(entry.review.status).toBe('in_review');
+    }
+
+    // No new sentence was parsed in this batch: the irab sample stays exactly
+    // the five whole sentences parsed before it, in their original units.
+    const parsedUnitIds = additions.filter((entry) => entry.kind === 'irab').map((entry) => entry.unitId);
+    expect(parsedUnitIds).toEqual([
+      'dhakaa-s3-2', 'dhakaa-s4-1', 'dhakaa-s6-1', 'dhakaa-s8-1', 'dhakaa-s9-1',
+    ]);
+    expect(byId('unit2-lesson2-dhakaa').parsedUnits).toBe(5);
+    expect(byId('unit2-lesson2-dhakaa').explainedUnits).toBe(13);
+    expect(byId('unit2-lesson2-dhakaa').bareUnits).toBe(0);
+
+    // The grammatical estimations that are not printed wording stay declared
+    // as uncertainty on the parse, never settled silently.
+    for (const unitId of ['dhakaa-s4-1', 'dhakaa-s6-1', 'dhakaa-s8-1', 'dhakaa-s9-1']) {
+      expect(additions.find((entry) => entry.unitId === unitId && entry.kind === 'irab')?.uncertaintyNote)
+        .toBeTruthy();
+    }
+    expect(PR6_APPROVALS).toEqual({});
+  });
+
   it('keeps every authored explanation on the verse it belongs to and attaches it verbatim', () => {
     for (const group of PR6_GROUPS) {
       for (const entry of group.additions) {
@@ -135,8 +171,8 @@ describe('PR6 corpus: coverage of the main reading texts', () => {
   it('uses unique ids for every entry', () => {
     const ids = PR6_ADDITIONS.map((entry) => entry.id);
     expect(new Set(ids).size).toBe(ids.length);
-    // لغتي ١٢ · العلماء الصغار ١٦ · بالعلم ترقى ١٠ · مخترع من بلادي ١٢ · الذكاء الاصطناعي ٥
-    expect(PR6_ADDITIONS.length).toBe(55);
+    // لغتي ١٢ · العلماء الصغار ١٦ · بالعلم ترقى ١٠ · مخترع من بلادي ١٢ · الذكاء الاصطناعي ١٨
+    expect(PR6_ADDITIONS.length).toBe(68);
   });
 
   it('separates the groups per document and keeps lessons apart', () => {
@@ -275,9 +311,9 @@ describe('PR6.1 gate: an awaited crop withholds the records it names', () => {
     }
   });
 
-  it('splits the corpus exactly: 28 withheld records and 27 free ones', () => {
+  it('splits the corpus exactly: 28 withheld records and 40 free ones', () => {
     expect(blockedAdditionIds()).toHaveLength(28);
-    expect(unblockedAdditionIds()).toHaveLength(27);
+    expect(unblockedAdditionIds()).toHaveLength(40);
     expect(blockedAdditionIds().length + unblockedAdditionIds().length).toBe(PR6_ADDITIONS.length);
     // Withheld: the whole p62 poem (5+1 verses) and the whole p74 poem.
     expect(blockedAdditionIds().filter((id) => id.includes('bil-ilm'))).toHaveLength(10);
@@ -400,7 +436,7 @@ const entryById = (id: string) => {
   return found;
 };
 
-describe('PR6 grammatical audit: 27 unblocked entries (لغتي ١–٥ · مخترع · الذكاء)', () => {
+describe('PR6 grammatical audit: 40 unblocked entries (لغتي ١–٥ · مخترع · الذكاء)', () => {
   it('fixes «لغتي» verses 1–5: اسم تكن/خبرها، نعت بعد نكرة، وفاعل «يضيره» المؤخر بلا ازدواج', () => {
     const v1Irab = entryById('pr6-lesson3-lughati-lughati-verse-1-irab').text;
     expect(v1Irab).toContain('تَكُنْ: فعل مضارع ناقص مجزوم بـ«لَمْ» وعلامة جزمه السكون الظاهر.');
