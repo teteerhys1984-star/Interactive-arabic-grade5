@@ -6,6 +6,7 @@ import {
   PR6_CR0601_SOURCE_SEARCH,
   PR6_CR0602_SOURCE_SEARCH,
   PR6_CR0603_SOURCE_SEARCH,
+  PR6_CR0604_SOURCE_SEARCH,
   PR6_DOCUMENTS,
   PR6_GROUPS,
   PR6_LESSON2_BLOCKED,
@@ -16,10 +17,12 @@ import {
 import CR0601_AUDIT_DOC from '../../docs/source-audits/lesson2-poem-full-text-search-cr-06-01.md?raw';
 import CR0602_AUDIT_DOC from '../../docs/source-audits/unit2-lesson3-verse6-word-search-cr-06-02.md?raw';
 import CR0603_AUDIT_DOC from '../../docs/source-audits/unit2-lesson3-verses1-5-search-cr-06-03.md?raw';
+import CR0604_AUDIT_DOC from '../../docs/source-audits/unit3-lesson1-page-74-poem-search-cr-06-04.md?raw';
 import BIL_ILM_LOCK from '../../docs/source-locks/unit2-lesson-03-bil-ilmi-tarqa.md?raw';
 import { U2L3_POEM } from '../data/unit2Lesson3/content';
 import { studentAdditions } from '../data/reading/model';
 import { LUGHATI_READING } from '../data/reading/documents/lughati';
+import { ULAMA_SIGHAR_READING } from '../data/reading/documents/ulamaSighar';
 import { studentReadingAnnotations } from '../data/reading/guard';
 import { LESSON1_IRAB_PAGE } from '../data/lesson1/irabPage';
 import { getLessonById } from '../data/curriculumRegistry';
@@ -405,6 +408,103 @@ describe('CR-06-03: owner excerpt and fifth-verse conflict', () => {
   });
 });
 
+/* ══════════════════════════════════════════════════════════════════════════════════════
+   CR-06-04 — the p.74 poem was searched and is not in the project.
+   The negative result is enforced: sixteen records exist but stay blocked and unreviewed,
+   nothing is authored from the search, and nothing reaches the student.
+   ═════════════════════════════════════════════════════════════════════════════════════ */
+
+describe('CR-06-04: the p.74 poem was searched and is not in the project', () => {
+  const request = PR6_CROP_REQUESTS.find((entry) => entry.id === 'CR-06-04')!;
+  const search = request.verification!;
+
+  it('records a completed page-level search with a negative outcome and zero authored records', () => {
+    expect(search).toBeDefined();
+    expect(search).toEqual(PR6_CR0604_SOURCE_SEARCH);
+    expect(search.outcome).toBe('full_text_not_found');
+    expect(search.checkedOn).toBe('2026-11-30');
+    expect(search.recordsAuthored).toBe(0);
+    expect(request.blocked).toEqual([
+      {
+        documentId: 'unit3-lesson1-ulama',
+        units: [
+          'ulama-verse-1', 'ulama-verse-2', 'ulama-verse-3', 'ulama-verse-4',
+          'ulama-verse-5', 'ulama-verse-6', 'ulama-verse-7', 'ulama-verse-8',
+        ],
+        kinds: ['explanation', 'irab'],
+      },
+    ]);
+  });
+
+  it('names the audit document and keeps it in the project', () => {
+    expect(search.auditRef).toBe('docs/source-audits/unit3-lesson1-page-74-poem-search-cr-06-04.md');
+    expect(CR0604_AUDIT_DOC).toContain('CR-06-04');
+    expect(CR0604_AUDIT_DOC).toContain('full_text_not_found');
+    expect(CR0604_AUDIT_DOC).toContain('ص٧٤');
+    expect(CR0604_AUDIT_DOC).toContain('العُلَماءُ الصِّغار');
+    expect(search.searched.map((item) => item.findings).join(' ')).toContain('لا ينسخ');
+    expect(search.whyNotSufficient.length).toBeGreaterThan(80);
+  });
+
+  it('describes the history check on the FULL history, not only the worktree', () => {
+    const history = search.searched.find((item) => item.area.includes('Git'))!;
+    expect(history).toBeDefined();
+    expect(history.findings).toContain('ضحلة');
+    expect(history.findings).toContain('--unshallow');
+    expect(history.findings).toContain('التاريخ الكامل');
+    expect(history.findings).not.toContain('التزام واحد');
+    expect(CR0604_AUDIT_DOC).toContain('١٣٥');
+  });
+
+  it('lists every searched area with a finding and separates attested facts from invention', () => {
+    expect(search.searched.length).toBeGreaterThanOrEqual(6);
+    for (const item of search.searched) {
+      expect(item.area.trim().length).toBeGreaterThan(3);
+      expect(item.findings.trim().length).toBeGreaterThan(20);
+    }
+    expect(search.searched.map((item) => item.area).join(' ')).toContain('source-locks');
+    expect(search.searched.map((item) => item.area).join(' ')).toContain('sourceMeta');
+    expect(search.searched.map((item) => item.area).join(' ')).toContain('git');
+    expect(search.attested.length).toBeGreaterThanOrEqual(4);
+    expect(search.attested.join(' ')).toContain('العُلَماءُ الصِّغار');
+    expect(search.attested.join(' ')).toContain('إبراهيم فهد منصور');
+    expect(search.whyNotSufficient).toContain('موافقة صريحة من المالك');
+  });
+
+  it('keeps each completed search attached to its matching request only', () => {
+    const withSearch = PR6_CROP_REQUESTS.filter((entry) => entry.verification);
+    expect(withSearch.map((entry) => entry.id)).toEqual([
+      'CR-06-01', 'CR-06-02', 'CR-06-03', 'CR-06-04',
+    ]);
+    expect(PR6_CROP_REQUESTS.find((entry) => entry.id === 'CR-06-05')!.verification).toBeUndefined();
+  });
+
+  it('authored nothing from the search: 16 ulama records exist but stay blocked, in review and invisible', () => {
+    const ulama = pr6AdditionsFor('unit3-lesson1-ulama');
+    expect(ulama).toHaveLength(16);
+    for (const entry of ulama) {
+      expect(entry.review.status).toBe('in_review');
+      expect(isBlockedByPending(entry.documentId, entry.unitId, entry.kind)).toBe(true);
+      expect(pendingRequestFor(entry.documentId, entry.unitId, entry.kind)?.id).toBe('CR-06-04');
+      // sourceRef points at the lesson data stanza, never at a lock position.
+      expect(entry.sourceRef).toBe(
+        `src/data/unit3Lesson1/content.ts#U3L1_POEM.stanzas[${Number(entry.unitId.slice(-1)) - 1}]`,
+      );
+    }
+    const stanzaTexts = U3L1_POEM.stanzas.map(({ right, left }) => `${right} / ${left}`);
+    for (const entry of ulama) {
+      expect(stanzaTexts).toContain(entry.sourceText);
+    }
+    expect(studentAdditions(ULAMA_SIGHAR_READING, ulama)).toEqual([]);
+    expect(studentReadingAnnotations(ULAMA_SIGHAR_READING, ulama)).toEqual([]);
+    expect(PR6_APPROVALS).toEqual({});
+    expect(PR6_ADDITIONS).toHaveLength(74);
+    expect(blockedAdditionIds()).toHaveLength(20);
+    expect(unblockedAdditionIds()).toHaveLength(54);
+    expect(blockedAdditionIds().filter((id) => id.includes('ulama'))).toHaveLength(16);
+  });
+});
+
 describe('PR6.1 gate: an awaited crop withholds the records it names', () => {
   it('resolves every selector against a record that exists — no dangling block', () => {
     expect(danglingSelectors()).toEqual([]);
@@ -729,8 +829,12 @@ describe('CR-06-01: the lesson-2 poem was searched and is not in the project', (
 
   it('keeps each completed search attached to its matching request', () => {
     const withSearch = PR6_CROP_REQUESTS.filter((entry) => entry.verification);
-    expect(withSearch.map((entry) => entry.id)).toEqual(['CR-06-01', 'CR-06-02', 'CR-06-03']);
-    for (const other of PR6_CROP_REQUESTS.filter((entry) => !['CR-06-01', 'CR-06-02', 'CR-06-03'].includes(entry.id))) {
+    expect(withSearch.map((entry) => entry.id)).toEqual([
+      'CR-06-01', 'CR-06-02', 'CR-06-03', 'CR-06-04',
+    ]);
+    for (const other of PR6_CROP_REQUESTS.filter(
+      (entry) => !['CR-06-01', 'CR-06-02', 'CR-06-03', 'CR-06-04'].includes(entry.id),
+    )) {
       expect(other.verification).toBeUndefined();
     }
   });
