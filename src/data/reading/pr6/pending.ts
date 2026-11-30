@@ -98,7 +98,8 @@ export interface CropRequest {
  * CR-06-01 — search record for the full poem of lesson 2 (p. 13).
  *
  * The search was run across the source lock, the attachment set, the repository
- * history, the lesson data, the assessment texts, the PR6 corpus and the PR6
+ * history (re-checked on the FULL history after the worktree turned out to be a
+ * shallow clone), the lesson data, the assessment texts, the PR6 corpus and the PR6
  * documentation. None of them holds the verses, so `recordsAuthored` is zero and
  * nothing was authored for the poem. Details and evidence:
  * `docs/source-audits/lesson2-poem-full-text-search-cr-06-01.md`.
@@ -120,9 +121,9 @@ export const PR6_CR0601_SOURCE_SEARCH: CropSourceSearch = {
         '١٧ صورة PNG في المستودع كلها لقطات واجهة من PR-03 وPR-17 وPR-18، و`public/` لا يحوي إلا `favicon.svg`؛ فلا صورة للصفحة ١٣ ولا قصّة لها ولا ملف صوتي أو PDF أو أرشيف.',
     },
     {
-      area: 'تاريخ المستودع: git rev-list --all --objects',
+      area: 'تاريخ المستودع الكامل: git rev-list --all --objects',
       findings:
-        'المستودع في التزام واحد، وقائمة كائناته لا تحوي أي صورة من صور الكتاب؛ فمرفقات الدرس الثاني غير موجودة في أي تاريخ، لا في الحاضر ولا في المحذوف.',
+        'نسخة العمل كانت ضحلة (`.git/shallow`، والتزامان ظاهران)؛ فجُلبت السلسلة الكاملة (`git fetch --unshallow`) ثم كل المراجع المتاحة، وأُعيد الفحص: ١٢٧ التزاماً على main و١٢٩ عبر المراجع، ولا كائن صورة كتاب ولا `image-*.png` في التاريخ الكامل، لا في الحاضر ولا في المحذوف.',
     },
     {
       area: 'بيانات الدرس: src/data/lesson2/{content,activities,sourceMeta,teacherGuide,lessonTest,sourceAudit}.ts',

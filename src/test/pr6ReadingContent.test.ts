@@ -597,6 +597,24 @@ describe('CR-06-01: the lesson-2 poem was searched and is not in the project', (
     expect(CR0601_AUDIT_DOC).toContain('عدد السجلات المؤلفة من هذا البحث: **صفر**');
   });
 
+  it('describes the history check on the FULL history, not on the shallow worktree', () => {
+    const history = search.searched.find((item) => item.area.includes('git'))!;
+    expect(history).toBeDefined();
+    // The worktree was a shallow clone: the claim must be built on the unshallowed history.
+    expect(history.findings).toContain('ضحلة');
+    expect(history.findings).toContain('--unshallow');
+    expect(history.findings).toContain('التاريخ الكامل');
+    expect(history.findings).not.toContain('التزام واحد');
+    // … and the audit document must record both the caveat and the re-check.
+    expect(CR0601_AUDIT_DOC).toContain('Shallow');
+    expect(CR0601_AUDIT_DOC).toContain('٢-أ');
+    expect(CR0601_AUDIT_DOC).toContain('git fetch --unshallow origin');
+    expect(CR0601_AUDIT_DOC).toContain('١٢٧');
+    // The conclusion still holds: still no book image, still zero records.
+    expect(search.outcome).toBe('full_text_not_found');
+    expect(search.recordsAuthored).toBe(0);
+  });
+
   it('lists every searched area with a finding, and separates attested facts from invention', () => {
     expect(search.searched.length).toBeGreaterThanOrEqual(6);
     for (const item of search.searched) {
