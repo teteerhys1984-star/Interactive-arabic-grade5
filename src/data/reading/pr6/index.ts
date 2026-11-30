@@ -78,6 +78,7 @@ export function pr6Coverage(): DocumentCoverage[] {
 export {
   PR6_CROP_REQUESTS,
   PR6_CR0601_SOURCE_SEARCH,
+  PR6_CR0602_SOURCE_SEARCH,
   PR6_LESSON2_BLOCKED,
   pendingForLesson,
 } from './pending';

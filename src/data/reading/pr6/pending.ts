@@ -19,10 +19,11 @@
  *
  * ── CR-06-01: a documented search with a negative result ────────────────────
  * A request may also carry `verification`: the record of an actual search of the
- * project's files, source registry and attachments for the missing text, with the
- * outcome and the audit document that holds the evidence. A negative outcome is
- * recorded, never repaired by composing fragments or by adopting an external
- * text: the request stays open and no record is authored on its behalf.
+ * project's files, source registry, attachments and (where relevant) public sources
+ * for missing text or an unresolved word, with the outcome and audit document that
+ * holds the evidence. A negative outcome is recorded, never repaired by composing
+ * fragments or adopting unapproved external text: the request stays open and no
+ * record is authored on its behalf.
  */
 
 export type CropKind =
@@ -41,7 +42,7 @@ export interface BlockedSelector {
   readonly kinds: readonly AdditionKind[];
 }
 
-export type CropSearchOutcome = 'full_text_found' | 'full_text_not_found';
+export type CropSearchOutcome = 'full_text_found' | 'full_text_not_found' | 'word_not_resolved';
 
 /** One place that was actually searched, and what it did or did not yield. */
 export interface SearchedArea {
@@ -50,12 +51,13 @@ export interface SearchedArea {
 }
 
 /**
- * Result of a search for a printed text that the project does not hold.
+ * Result of a search for missing printed text or an unresolved printed word.
  *
  * This record exists so the gap is auditable: it names the audit document, lists
  * every searched area with its finding, separates what is attested from what would
  * have to be invented, and states how many reading records were authored as a
- * result. `recordsAuthored: 0` with `full_text_not_found` is the honest pairing.
+ * result. Negative outcomes such as `full_text_not_found` and `word_not_resolved`
+ * must pair with `recordsAuthored: 0`.
  */
 export interface CropSourceSearch {
   /** ISO date of the completed search round. */
@@ -159,6 +161,65 @@ export const PR6_CR0601_SOURCE_SEARCH: CropSourceSearch = {
     'الشذرتان المنسوبتان إلى اللازمة نفسها غير متطابقتين لفظاً («فالحكمة تنضج…» و«الحكمة لا تنضج إلا…»)، فإحداهما على الأقل صياغة منصة لا نقل حرفي، ولا يصح اعتماد أيٍّهما نصاً؛ وعدد الأبيات غير معلن، وتوزيعها على المقاطع غير معروف، ولا شطر كامل مضبوط بالحركات، والإعراب يتوقف على الحركة. فبناء مستند من هذه الشذرات يستلزم اختراع وحدات وترتيب، وهو ما تمنعه قواعد النزاهة.',
 };
 
+
+/**
+ * CR-06-02 — searched for an authoritative reading of the unresolved word in
+ * verse 6 (p. 62). Public educational videos contain conflicting transcriptions;
+ * none is an owner-approved source, and no page image or trusted copy was found.
+ * The word remains unresolved and no explanation or parse is authored.
+ */
+export const PR6_CR0602_SOURCE_SEARCH: CropSourceSearch = {
+  checkedOn: '2026-11-30',
+  auditRef: 'docs/source-audits/unit2-lesson3-verse6-word-search-cr-06-02.md',
+  outcome: 'word_not_resolved',
+  recordsAuthored: 0,
+  searched: [
+    {
+      area: 'مرفقات جلسة العمل ومجلد الرفع `/tmp/arena-coding-uploads/`',
+      findings:
+        'مجلد الرفع غير موجود في بيئة العمل الحالية، ولم تتوفر صورة الصفحة ٦٢ أو الملفات الأصلية image-1.png…image-12.png للمعاينة المباشرة.',
+    },
+    {
+      area: "نظام الملفات المتاح: `find / -xdev -iname 'image-*.png'`",
+      findings:
+        'لم يُعثر على صورة مطابقة في نظام الملفات المتاح؛ لذلك تعذّرت إعادة قراءة قصّة image-10.png مكبّرة في هذه الجولة.',
+    },
+    {
+      area: 'تاريخ Git الكامل وكل المراجع المتاحة (١٣١ التزاماً، بما فيها refs/pull/*/head)',
+      findings:
+        'بعد جلب التاريخ الكامل ومراجع PR، لا توجد صور كتاب في كائنات Git سوى صور معاينة الواجهة، ولم يظهر أي نص بديل أو قراءة أخرى للبيت السادس في blobs المشروع.',
+    },
+    {
+      area: 'القفل وسجل الدرس وبيانات القراءة: `docs/source-locks/unit2-lesson-03-bil-ilmi-tarqa.md` و`src/data/unit2Lesson3/` و`src/data/reading/pr6/`',
+      findings:
+        'القفل يصرّح بالتباس الشدة والنقط حتى تكبير ١٢٠٠٪ وOCR؛ بيانات الدرس تضع [موضع غير محسوم بصرياً]، وبيانات PR6 لا تحتوي شرحاً أو إعراباً للبيت السادس.',
+    },
+    {
+      area: 'مواد تعليمية عامة على الويب: فيديو «بالعلم نرقى الصف الخامس المنهاج السوري الوحدة الثانية» (31-10-2025) وفيديو «شرح و حل درس بالعلم نرقى الصف الخامس 5» (06-11-2025)',
+      findings:
+        'تفريغا الفيديوهين يقدمان قراءتين مختلفتين للكلمة بعد «لُغَةُ الضّادِ»: «نمتكم» في الأول و«ربتكم» في الثاني؛ كما يظهر اختلاف تفريغ «دابا/دابه». لا يعرض أي منهما صورة الصفحة ٦٢ أو إحالة إلى طبعة يمكن مطابقتها، والمادة التعليمية الخارجية لا تعتمد دون موافقة المالك.',
+    },
+    {
+      area: 'بحث الويب عن البيت، قصيدة الصف الخامس، وصورة صفحة ٦٢ أو نسخة موثوقة',
+      findings:
+        'ظهرت صفحات عامة وفيديوهات شرح/قراءة ومصادر مناهج أخرى؛ لم يظهر نص موثوق مطابق لطبعة المشروع أو صورة الصفحة. لم يُعتمد أي نص خارجي.',
+    },
+    {
+      area: 'قصّتا المصدر السابقتان `image-2.png` و`image-10.png`',
+      findings:
+        'المرجع إليهما محفوظ في قفل المشروع، لكن ملفات القصّات نفسها غير متاحة الآن لإعادة الفحص؛ القفل يصف صورة image-10 بأنها ملتبسة حتى ١٢٠٠٪ مع OCR.',
+    },
+  ],
+  attested: [
+    'الشطر الأول يثبت العبارة «لُغَةُ الضّادِ» ثم يضع القفل الكلمة التالية موضعاً غير محسوم بصرياً.',
+    'القفل يسجّل أن الشدة والنقط في الكلمة لا تجزمان بقراءة واحدة بعد تكبير ١٢٠٠٪ ومقارنة OCR.',
+    'الشطر الثاني مثبت في بيانات الدرس: «فاحْذَرُوا العُجْمَةَ دابا».',
+    'تفريغا الفيديو التعليميين يختلفان في موضع الكلمة: «نمتكم» و«ربتكم»؛ وهذا اختلاف في مصادر ثانوية لا يحسم لفظ الكتاب.',
+  ],
+  whyNotSufficient:
+    'الكلمة المطبوعة نفسها غير قابلة للتمييز من الصورة الموصوفة في القفل، وقراءات الفيديوهات التعليمية متعارضة ولا تُطابق صورة الصفحة أو طبعتها. كما أن قواعد المشروع (README.md §٥) لا تجيز اعتماد نص من الويب أو ملف خارجي دون موافقة صريحة من المالك ومصدر محدد؛ لذلك لا تُعتمد أي قراءة من تلك المواد. حسم الكلمة يتطلب تصريحاً صريحاً من المالك أو قصّة عالية الدقة للصفحة ٦٢ تُظهر الكلمة وسياقها.',
+};
+
 export const PR6_CROP_REQUESTS: readonly CropRequest[] = [
   {
     id: 'CR-06-01',
@@ -186,6 +247,7 @@ export const PR6_CROP_REQUESTS: readonly CropRequest[] = [
     kind: 'unresolved_word',
     blocks: 'شرح البيت السادس وإعرابه، واكتمال إعراب القصيدة كلها (خمسة أبيات من ستة حتى وصول القصّة).',
     blocked: [{ documentId: 'unit2-lesson3-bil-ilm', units: ['bil-ilm-verse-6'], kinds: ['explanation', 'irab'] }],
+    verification: PR6_CR0602_SOURCE_SEARCH,
   },
   {
     id: 'CR-06-03',
