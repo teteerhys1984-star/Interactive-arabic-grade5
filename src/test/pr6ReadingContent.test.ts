@@ -764,7 +764,7 @@ describe('PR6.2 grammatical audit: settled fixes & preserved source holds in the
     expect(bareUnitIds('unit2-lesson3-bil-ilm')).toEqual(['bil-ilm-verse-6']);
   });
 
-  it('keeps «سرتُ» suspended in «لغتي» verse 6 while fixing the clause structure around it', () => {
+  it('documents «سِرْتُ» as visually verified in «لغتي» verse 6 while keeping explanation/irab blocked pending review', () => {
     const v6 = entryById('pr6-lesson3-lughati-lughati-verse-6-irab');
     // 2026-11-30: image cr-06-05-lughati-page26.png documents kasra (سِرْتُ) but record stays in_review blocked (documenting ≠ approval)
     expect(v6.uncertaintyNote).toContain('توثيق مصدري 2026-11-30');
