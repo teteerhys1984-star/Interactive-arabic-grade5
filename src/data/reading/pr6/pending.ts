@@ -42,7 +42,7 @@ export interface BlockedSelector {
   readonly kinds: readonly AdditionKind[];
 }
 
-export type CropSearchOutcome = 'full_text_found' | 'full_text_not_found' | 'word_not_resolved';
+export type CropSearchOutcome = 'full_text_found' | 'full_text_not_found' | 'word_not_resolved' | 'diacritics_not_verified';
 
 /** One place that was actually searched, and what it did or did not yield. */
 export interface SearchedArea {
@@ -220,6 +220,34 @@ export const PR6_CR0602_SOURCE_SEARCH: CropSourceSearch = {
     'الكلمة المطبوعة نفسها غير قابلة للتمييز من الصورة الموصوفة في القفل، وقراءات الفيديوهات التعليمية متعارضة ولا تُطابق صورة الصفحة أو طبعتها. كما أن قواعد المشروع (README.md §٥) لا تجيز اعتماد نص من الويب أو ملف خارجي دون موافقة صريحة من المالك ومصدر محدد؛ لذلك لا تُعتمد أي قراءة من تلك المواد. حسم الكلمة يتطلب تصريحاً صريحاً من المالك أو قصّة عالية الدقة للصفحة ٦٢ تُظهر الكلمة وسياقها.',
 };
 
+/** CR-06-03: no available image permits a fresh visual comparison of verses 1–5. */
+export const PR6_CR0603_SOURCE_SEARCH: CropSourceSearch = {
+  checkedOn: '2026-11-30',
+  auditRef: 'docs/source-audits/unit2-lesson3-verses1-5-search-cr-06-03.md',
+  outcome: 'diacritics_not_verified',
+  recordsAuthored: 0,
+  searched: [
+    {
+      area: 'قفل المصدر §٢ و§٤أ و§٥ وبيانات الدرس والقراءة',
+      findings: 'نص الأبيات الخمسة في بيانات الدرس يوافق النسخ المسجل في القفل بعد تسوية فراغات الأسطر؛ القفل يطلب صوراً أدق للحركات. الاتفاق بين نسختين لا يثبت الصورة.',
+    },
+    {
+      area: 'مجلد الرفع وملفات الصور وPDF في المستودع و/tmp و/home/user',
+      findings: 'مجلد /tmp/arena-coding-uploads غير موجود؛ الصور الموجودة لواجهات الدروس وليست صور ص٦٢. لم تتوفر image-2.png أو خمس قصاصات للأبيات للمعاينة.',
+    },
+    {
+      area: 'بحث الويب والصور عن القصيدة والشاعر والبيت الأول وص٦٢',
+      findings: 'لم تُعثر في النتائج المفحوصة على صورة ص٦٢ من طبعة المشروع تُظهر الأبيات الخمسة وحركاتها؛ نتائج تعليمية خارجية لا تُعتمد بديلاً عن صور المصدر.',
+    },
+  ],
+  attested: [
+    'القفل ينسخ الأبيات ١–٥ من صورة الصفحة الأصلية بقدر مقروئيتها، لكنه يشترط قصاصات أدق لتأكيد التشكيل حرفاً حرفاً.',
+    'تذكر قصّة image-11.png بيت المحاكاة الأول في ص٦٧؛ هذا موضع آخر، والملف نفسه غير متاح الآن، فلا يثبت مطابقة بيت ص٦٢.',
+    'لكل بيت من ١–٥ شرح وإعراب مؤلفان منفصلان عن نص المنهاج، وكلاهما محجوب إلى أن تتحقق القصاصات.',
+  ],
+  whyNotSufficient: 'الصور المعتمدة نفسها غير متاحة لهذه الجولة، ولا يكفي النقل السابق أو الاتفاق الداخلي أو الشروحات الخارجية لإثبات كلمات الصفحة وحركاتها. يلزم صورة ص٦٢ وخمس قصاصات عالية الدقة للشطرين في كل بيت، ثم مقارنة المطبوع وإعادة مراجعة السجلات العشرة دون اعتماد تلقائي.',
+};
+
 export const PR6_CROP_REQUESTS: readonly CropRequest[] = [
   {
     id: 'CR-06-01',
@@ -258,6 +286,7 @@ export const PR6_CROP_REQUESTS: readonly CropRequest[] = [
     reason:
       'قفل المصدر §٥ يعلن أن الأبيات الأخرى ص٦٢ (خارج البيت السادس) تحتاج قصّات عالية الدقة لتأكيد الحركات حرفًا بحرف.',
     kind: 'unverified_diacritics',
+    verification: PR6_CR0603_SOURCE_SEARCH,
     blocks: 'اعتماد شرح الأبيات ١–٥ وإعرابها (المؤلف الآن)؛ فالإعراب يتوقّف على الحركة، والشرح يقتبس اللفظ نفسه.',
     blocked: [{
       documentId: 'unit2-lesson3-bil-ilm',

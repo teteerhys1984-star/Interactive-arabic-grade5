@@ -5,6 +5,7 @@ import {
   PR6_CROP_REQUESTS,
   PR6_CR0601_SOURCE_SEARCH,
   PR6_CR0602_SOURCE_SEARCH,
+  PR6_CR0603_SOURCE_SEARCH,
   PR6_DOCUMENTS,
   PR6_GROUPS,
   PR6_LESSON2_BLOCKED,
@@ -14,6 +15,9 @@ import {
 } from '../data/reading/pr6';
 import CR0601_AUDIT_DOC from '../../docs/source-audits/lesson2-poem-full-text-search-cr-06-01.md?raw';
 import CR0602_AUDIT_DOC from '../../docs/source-audits/unit2-lesson3-verse6-word-search-cr-06-02.md?raw';
+import CR0603_AUDIT_DOC from '../../docs/source-audits/unit2-lesson3-verses1-5-search-cr-06-03.md?raw';
+import BIL_ILM_LOCK from '../../docs/source-locks/unit2-lesson-03-bil-ilmi-tarqa.md?raw';
+import { U2L3_POEM } from '../data/unit2Lesson3/content';
 import { studentAdditions } from '../data/reading/model';
 import { LUGHATI_READING } from '../data/reading/documents/lughati';
 import { studentReadingAnnotations } from '../data/reading/guard';
@@ -352,6 +356,48 @@ describe('CR-06-02: verse-6 word remains unresolved after source search', () => 
   });
 });
 
+describe('CR-06-03: pending visual verification of verses 1–5', () => {
+  it('records the negative search without claiming the lock is an image', () => {
+    const request = PR6_CROP_REQUESTS.find((entry) => entry.id === 'CR-06-03')!;
+    expect(request.verification).toBe(PR6_CR0603_SOURCE_SEARCH);
+    expect(request.verification?.outcome).toBe('diacritics_not_verified');
+    expect(request.verification?.recordsAuthored).toBe(0);
+    expect(CR0603_AUDIT_DOC).toContain('CR-06-03');
+    expect(CR0603_AUDIT_DOC).toContain('لا يثبت');
+    // Compare transcriptions only; this cannot verify the printed page.
+    const lock = BIL_ILM_LOCK.replace(/\s+/g, ' ');
+    for (const verse of U2L3_POEM.stanzas.slice(0, 5)) {
+      expect(lock).toContain(`${verse.right} / ${verse.left}`);
+    }
+  });
+
+  it('keeps all ten entries in review and blocked, even with simulated approval', () => {
+    const document = PR6_DOCUMENTS.find((entry) => entry.id === 'unit2-lesson3-bil-ilm')!;
+    const entries = pr6AdditionsFor(document.id);
+    expect(entries).toHaveLength(10);
+    expect(PR6_APPROVALS).toEqual({});
+    for (let n = 1; n <= 5; n++) {
+      for (const kind of ['explanation', 'irab'] as const) {
+        const entry = entries.find((item) => item.unitId === `bil-ilm-verse-${n}` && item.kind === kind)!;
+        expect(entry).toBeDefined();
+        expect(entry.review.status).toBe('in_review');
+        expect(entry.uncertaintyNote).toBeTruthy();
+        expect(pendingRequestFor(document.id, entry.unitId, kind)?.id).toBe('CR-06-03');
+        expect(blockedAdditionIds()).toContain(entry.id);
+      }
+    }
+    const approved = entries.map((entry) => ({
+      ...entry, review: { status: 'approved' as const, reviewer: 'test', date: '2026-11-30', reference: 'test', disclosure: 'safe' as const },
+    }));
+    expect(studentReadingAnnotations(document, approved)).toEqual([]);
+    expect(entries.filter((entry) => entry.unitId === 'bil-ilm-verse-6')).toEqual([]);
+    expect(pendingRequestFor(document.id, 'bil-ilm-verse-6', 'irab')?.id).toBe('CR-06-02');
+    expect(PR6_ADDITIONS).toHaveLength(74);
+    expect(blockedAdditionIds()).toHaveLength(28);
+    expect(unblockedAdditionIds()).toHaveLength(46);
+  });
+});
+
 describe('PR6.1 gate: an awaited crop withholds the records it names', () => {
   it('resolves every selector against a record that exists — no dangling block', () => {
     expect(danglingSelectors()).toEqual([]);
@@ -680,8 +726,8 @@ describe('CR-06-01: the lesson-2 poem was searched and is not in the project', (
 
   it('keeps each completed search attached to its matching request', () => {
     const withSearch = PR6_CROP_REQUESTS.filter((entry) => entry.verification);
-    expect(withSearch.map((entry) => entry.id)).toEqual(['CR-06-01', 'CR-06-02']);
-    for (const other of PR6_CROP_REQUESTS.filter((entry) => !['CR-06-01', 'CR-06-02'].includes(entry.id))) {
+    expect(withSearch.map((entry) => entry.id)).toEqual(['CR-06-01', 'CR-06-02', 'CR-06-03']);
+    for (const other of PR6_CROP_REQUESTS.filter((entry) => !['CR-06-01', 'CR-06-02', 'CR-06-03'].includes(entry.id))) {
       expect(other.verification).toBeUndefined();
     }
   });
