@@ -364,18 +364,14 @@ describe('PR6.1 surfaces: awaiting a crop outranks approval', () => {
     expect(screen.queryByText('مرجع الإعراب')).not.toBeInTheDocument();
   });
 
-  it('renders nothing for the p.62 poem while CR-06-02 and CR-06-03 are awaited', () => {
+  it('withholds verse 5 even with simulated approval while verses 1–4 are independent', () => {
     const additions = fullyApproved(BIL_ILM_READING);
     const { container } = render(
-      <>
-        <ReadingExperience mode="annotations" document={BIL_ILM_READING} additions={additions} />
-        <ReadingIrabLink document={BIL_ILM_READING} additions={additions} />
-        <LessonIrabReference lessonId="unit2-lesson3" groups={[{ document: BIL_ILM_READING, additions }]} />
-      </>,
+      <ReadingExperience mode="annotations" document={BIL_ILM_READING} additions={additions} />,
     );
-    expect(container.querySelectorAll('.reading-annotations')).toHaveLength(0);
-    expect(screen.queryByRole('link')).not.toBeInTheDocument();
-    expect(screen.queryByText('مرجع الإعراب')).not.toBeInTheDocument();
+    expect(container.querySelectorAll('.reading-explanation')).toHaveLength(4);
+    const v5 = additions.find((entry) => entry.unitId === 'bil-ilm-verse-5' && entry.kind === 'explanation')!;
+    expect(screen.queryByText(v5.text)).not.toBeInTheDocument();
   });
 
   it('still publishes the independent verses 1–5 of «لغتي» and withholds verse 6', () => {

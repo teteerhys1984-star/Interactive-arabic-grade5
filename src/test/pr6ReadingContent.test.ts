@@ -282,16 +282,16 @@ describe('PR6 governance: nothing is approved and nothing bypasses the guard', (
     }
     expect(PR6_CROP_REQUESTS.filter((request) => request.page === 13)).toHaveLength(1);
     expect(PR6_CROP_REQUESTS.filter((request) => request.page === 62).map((request) => request.kind))
-      .toEqual(['unresolved_word', 'unverified_diacritics']);
+      .toEqual(['unresolved_word', 'transcription_not_in_lock']);
   });
 
   it('marks every entry whose printed diacritics are not visually verified', () => {
-    const notedDocuments = ['unit2-lesson3-bil-ilm', 'unit3-lesson1-ulama'];
-    for (const documentId of notedDocuments) {
-      for (const entry of additionsOf(documentId)) {
-        expect(entry.uncertaintyNote, `${entry.id} must declare its source limit`).toBeTruthy();
-      }
+    for (const entry of additionsOf('unit3-lesson1-ulama')) {
+      expect(entry.uncertaintyNote, `${entry.id} must declare its source limit`).toBeTruthy();
     }
+    const verse5 = additionsOf('unit2-lesson3-bil-ilm').filter((entry) => entry.unitId === 'bil-ilm-verse-5');
+    expect(verse5).toHaveLength(2);
+    for (const entry of verse5) expect(entry.uncertaintyNote).toContain('جَلَّ');
     const verse6 = additionsOf('lesson3-lughati').filter((entry) => entry.unitId === 'lughati-verse-6');
     expect(verse6).toHaveLength(2);
     for (const entry of verse6) expect(entry.uncertaintyNote).toBeTruthy();
@@ -344,8 +344,8 @@ describe('CR-06-02: verse-6 word remains unresolved after source search', () => 
 
   it('does not create verse-6 entries or change totals, approvals, or the unresolved source text', () => {
     expect(PR6_ADDITIONS).toHaveLength(74);
-    expect(blockedAdditionIds()).toHaveLength(28);
-    expect(unblockedAdditionIds()).toHaveLength(46);
+    expect(blockedAdditionIds()).toHaveLength(20);
+    expect(unblockedAdditionIds()).toHaveLength(54);
     expect(PR6_APPROVALS).toEqual({});
     expect(pr6AdditionsFor('unit2-lesson3-bil-ilm').filter((entry) => entry.unitId === 'bil-ilm-verse-6'))
       .toEqual([]);
@@ -356,22 +356,28 @@ describe('CR-06-02: verse-6 word remains unresolved after source search', () => 
   });
 });
 
-describe('CR-06-03: pending visual verification of verses 1–5', () => {
-  it('records the negative search without claiming the lock is an image', () => {
+describe('CR-06-03: owner excerpt and fifth-verse conflict', () => {
+  it('keeps the exact visible transcription and documents both conflicting sources', () => {
     const request = PR6_CROP_REQUESTS.find((entry) => entry.id === 'CR-06-03')!;
     expect(request.verification).toBe(PR6_CR0603_SOURCE_SEARCH);
-    expect(request.verification?.outcome).toBe('diacritics_not_verified');
+    expect(request.verification?.outcome).toBe('partial_source_conflict');
     expect(request.verification?.recordsAuthored).toBe(0);
-    expect(CR0603_AUDIT_DOC).toContain('CR-06-03');
-    expect(CR0603_AUDIT_DOC).toContain('لا يثبت');
-    // Compare transcriptions only; this cannot verify the printed page.
-    const lock = BIL_ILM_LOCK.replace(/\s+/g, ' ');
-    for (const verse of U2L3_POEM.stanzas.slice(0, 5)) {
-      expect(lock).toContain(`${verse.right} / ${verse.left}`);
-    }
+    expect(CR0603_AUDIT_DOC).toContain('جَلَّ');
+    expect(CR0603_AUDIT_DOC).toContain('جَلَّلَ');
+    expect(CR0603_AUDIT_DOC).toContain('بالعلم نرقى');
+    const expected = [
+      ['أيّها الطَّالِبُ مهلاً', 'فُزْتَ لا تطوِ الكتابا'],
+      ['واتَّخِذْ مِنْهُ صَديقاً', 'تجنِ شهداً مستطابا'],
+      ['يا شبابَ الغَدِ! علماً', 'زانَه خلقٌ أصابا'],
+      ['والفتى السَّابقُ فيكُم', 'مَنْ طَوى العُمْرَ اكتِسابَا'],
+      ['فاسترِدُّوا مَجْدَ ماضٍ', 'نُورُه جَلَّ الهِضَابا'],
+    ];
+    expect(U2L3_POEM.stanzas.slice(0, 5).map(({ right, left }) => [right, left])).toEqual(expected);
+    for (const [right, left] of expected) expect(BIL_ILM_LOCK).toContain(`${right} / ${left}`);
+    expect(request.blocked[0].units).toEqual(['bil-ilm-verse-5']);
   });
 
-  it('keeps all ten entries in review and blocked, even with simulated approval', () => {
+  it('keeps ten entries in review, with only the conflicted fifth verse blocked', () => {
     const document = PR6_DOCUMENTS.find((entry) => entry.id === 'unit2-lesson3-bil-ilm')!;
     const entries = pr6AdditionsFor(document.id);
     expect(entries).toHaveLength(10);
@@ -379,22 +385,23 @@ describe('CR-06-03: pending visual verification of verses 1–5', () => {
     for (let n = 1; n <= 5; n++) {
       for (const kind of ['explanation', 'irab'] as const) {
         const entry = entries.find((item) => item.unitId === `bil-ilm-verse-${n}` && item.kind === kind)!;
-        expect(entry).toBeDefined();
         expect(entry.review.status).toBe('in_review');
-        expect(entry.uncertaintyNote).toBeTruthy();
-        expect(pendingRequestFor(document.id, entry.unitId, kind)?.id).toBe('CR-06-03');
-        expect(blockedAdditionIds()).toContain(entry.id);
+        expect(pendingRequestFor(document.id, entry.unitId, kind)?.id).toBe(n === 5 ? 'CR-06-03' : undefined);
+        expect(blockedAdditionIds().includes(entry.id)).toBe(n === 5);
       }
     }
+    expect(studentReadingAnnotations(document, entries)).toEqual([]);
     const approved = entries.map((entry) => ({
       ...entry, review: { status: 'approved' as const, reviewer: 'test', date: '2026-11-30', reference: 'test', disclosure: 'safe' as const },
     }));
-    expect(studentReadingAnnotations(document, approved)).toEqual([]);
+    const visible = studentReadingAnnotations(document, approved);
+    expect(visible).toHaveLength(8);
+    expect(visible.every((entry) => entry.unitId !== 'bil-ilm-verse-5')).toBe(true);
     expect(entries.filter((entry) => entry.unitId === 'bil-ilm-verse-6')).toEqual([]);
     expect(pendingRequestFor(document.id, 'bil-ilm-verse-6', 'irab')?.id).toBe('CR-06-02');
     expect(PR6_ADDITIONS).toHaveLength(74);
-    expect(blockedAdditionIds()).toHaveLength(28);
-    expect(unblockedAdditionIds()).toHaveLength(46);
+    expect(blockedAdditionIds()).toHaveLength(20);
+    expect(unblockedAdditionIds()).toHaveLength(54);
   });
 });
 
@@ -412,12 +419,12 @@ describe('PR6.1 gate: an awaited crop withholds the records it names', () => {
     }
   });
 
-  it('splits the corpus exactly: 28 withheld records and 46 free ones', () => {
-    expect(blockedAdditionIds()).toHaveLength(28);
-    expect(unblockedAdditionIds()).toHaveLength(46);
+  it('splits the corpus exactly: 20 withheld records and 54 free ones', () => {
+    expect(blockedAdditionIds()).toHaveLength(20);
+    expect(unblockedAdditionIds()).toHaveLength(54);
     expect(blockedAdditionIds().length + unblockedAdditionIds().length).toBe(PR6_ADDITIONS.length);
-    // Withheld: the whole p62 poem (5+1 verses) and the whole p74 poem.
-    expect(blockedAdditionIds().filter((id) => id.includes('bil-ilm'))).toHaveLength(10);
+    // Withheld: verse 5 of p62 and the whole p74 poem (verse 6 has no record).
+    expect(blockedAdditionIds().filter((id) => id.includes('bil-ilm'))).toHaveLength(2);
     expect(blockedAdditionIds().filter((id) => id.includes('ulama'))).toHaveLength(16);
     // Withheld: only verse 6 of «لغتي» — verses 1–5 stay free.
     expect(blockedAdditionIds().filter((id) => id.includes('lughati'))).toEqual([
@@ -440,7 +447,8 @@ describe('PR6.1 gate: an awaited crop withholds the records it names', () => {
 
   it('maps every withheld record to the request that holds it back', () => {
     expect(pendingRequestFor('unit2-lesson3-bil-ilm', 'bil-ilm-verse-6', 'irab')?.id).toBe('CR-06-02');
-    expect(pendingRequestFor('unit2-lesson3-bil-ilm', 'bil-ilm-verse-3', 'explanation')?.id).toBe('CR-06-03');
+    expect(pendingRequestFor('unit2-lesson3-bil-ilm', 'bil-ilm-verse-3', 'explanation')).toBeUndefined();
+    expect(pendingRequestFor('unit2-lesson3-bil-ilm', 'bil-ilm-verse-5', 'explanation')?.id).toBe('CR-06-03');
     expect(pendingRequestFor('unit3-lesson1-ulama', 'ulama-verse-8', 'irab')?.id).toBe('CR-06-04');
     expect(pendingRequestFor('lesson3-lughati', 'lughati-verse-6', 'explanation')?.id).toBe('CR-06-05');
     expect(pendingRequestFor('lesson3-lughati', 'lughati-verse-5', 'irab')).toBeUndefined();
@@ -639,19 +647,14 @@ describe('PR6.2 grammatical audit: settled fixes & preserved source holds in the
     expect(v3.uncertaintyNote).toContain('مشكلة');
   });
 
-  it('fixes الفتحة الظاهرة before ألف الإطلاق، اكتسابا، وجملة خبر نوره in «بالعلم ترقى» while leaving verse 6 bare', () => {
-    for (const unitNum of [1, 2, 4, 5]) {
-      const irab = entryById(`pr6-unit2-lesson3-bil-ilm-bil-ilm-verse-${unitNum}-irab`).text;
-      expect(irab).not.toContain('الفتحة المقدّرة على ما قبل ألف الإطلاق');
-      expect(irab).toContain('الفتحة الظاهرة');
-    }
+  it('distinguishes inferred grammar from the printed marks and suspends the fifth-verse conflict', () => {
+    const v1 = entryById('pr6-unit2-lesson3-bil-ilm-bil-ilm-verse-1-irab').text;
+    expect(v1).toContain('الفتحة الإعرابية على الباء غير ظاهرة في الصورة');
     const v4 = entryById('pr6-unit2-lesson3-bil-ilm-bil-ilm-verse-4-irab').text;
-    expect(v4).toContain('اكْتِسابا: مفعول لأجله منصوب');
-    expect(v4).not.toContain('اكْتِسابا: مفعول مطلق');
-
-    const v5 = entryById('pr6-unit2-lesson3-bil-ilm-bil-ilm-verse-5-irab').text;
-    expect(v5).toContain('في محل رفع خبر المبتدأ «نوره»');
-
+    expect(v4).toContain('اكتِسابَا: مفعول لأجله منصوب');
+    const v5 = entryById('pr6-unit2-lesson3-bil-ilm-bil-ilm-verse-5-irab');
+    expect(v5.text).toContain('لا يُجزم بتعلّقها أو بإعرابها');
+    expect(v5.uncertaintyNote).toContain('جَلَّلَ');
     expect(bareUnitIds('unit2-lesson3-bil-ilm')).toEqual(['bil-ilm-verse-6']);
   });
 

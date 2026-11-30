@@ -123,7 +123,7 @@ describe('Unit 2 Lesson 3 — بِالْعِلْمِ تَرْقَى (ص٦١–٦
     expect(document.querySelector('.lesson-step-position')).toHaveTextContent('الخطوة 1 من 9');
     fireEvent.click(screen.getByRole('button', { name: 'الانتقال إلى الخطوة 2' }));
     expect(readLearningLocation()).toEqual({ unitId: 'unit2', lessonId: 'unit2-lesson3', stepId: 'u2l3-s2' });
-    expect(screen.getByText(/أَيُّهَا الطّالِبُ مَهْلًا/)).toBeInTheDocument();
+    expect(screen.getByText(/أيّها الطَّالِبُ مهلاً/)).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'العودة إلى الخطوة 1' }));
     expect(screen.getByRole('button', { name: /^الخطوة 1:/ })).toHaveAttribute('aria-current', 'step');
     fireEvent.click(screen.getByRole('button', { name: /^الخطوة 4:/ }));
@@ -178,7 +178,10 @@ describe('Unit 2 Lesson 3 — بِالْعِلْمِ تَرْقَى (ص٦١–٦
       0: [
         'اللفظان في الإطار مثبتان. بعض الحركات الدقيقة فقط تحتاج صورة أوضح.',
       ],
-      1: ['الكلمة الأخيرة في الشطر الأول غير واضحة في الصورة المتاحة، لذلك لم نكتبها. الشطر الثاني مثبت.'],
+      1: [
+        'يختلف لفظ البيت الخامس بين مصدرين؛ لا يزال التحقق من النص جاريًا.',
+        'الكلمة الأخيرة في الشطر الأول غير واضحة في الصورة المتاحة، لذلك لم نكتبها. الشطر الثاني مثبت.',
+      ],
       5: ['بعض البطاقات والدوائر فارغة في الكتاب. اكتب عملك وفق المثال؛ لا تضع المنصة إجابات في الفراغات.'],
       6: [
         'تسجيل الإملاء غير متوفر. ينفّذ المعلم الإملاء بقراءة النص المطبوع.',

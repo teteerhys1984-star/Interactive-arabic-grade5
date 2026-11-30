@@ -77,11 +77,14 @@ export const U2L3_POEM = {
   poet: 'فالح فلوج',
   stanzaSeparator: '*****',
   stanzas: [
-    { right: 'أَيُّهَا الطّالِبُ مَهْلًا', left: 'فُزْتَ لا تَطْوِ الكِتابا' },
-    { right: 'واتَّخِذْ مِنْهُ صَديقاً', left: 'تَجْنِ شَهْداً مُسْتَطابا' },
-    { right: 'يا شَبابَ الغَدِ! عِلْماً', left: 'زانَهُ خُلُقٌ أَصابا' },
-    { right: 'والفَتَى السّابِقُ فيكُمْ', left: 'مَنْ طَوى العُمْرَ اكْتِسابا' },
-    { right: 'فاسْتَرِدّوا مَجْدَ ماضٍ', left: 'نُورُهُ جَلَّلَ الهِضابا' },
+    { right: 'أيّها الطَّالِبُ مهلاً', left: 'فُزْتَ لا تطوِ الكتابا' },
+    { right: 'واتَّخِذْ مِنْهُ صَديقاً', left: 'تجنِ شهداً مستطابا' },
+    { right: 'يا شبابَ الغَدِ! علماً', left: 'زانَه خلقٌ أصابا' },
+    { right: 'والفتى السَّابقُ فيكُم', left: 'مَنْ طَوى العُمْرَ اكتِسابَا' },
+    // Owner-supplied excerpt reads «جَلَّ», unlike the earlier source lock's
+    // «جَلَّلَ». Preserve the supplied image's wording; its interpretation and
+    // comparison with the original page remain pending under CR-06-03.
+    { right: 'فاسترِدُّوا مَجْدَ ماضٍ', left: 'نُورُه جَلَّ الهِضَابا' },
     /**
      * ص٦٢، البيت السادس: الشطر الثاني «فاحْذَرُوا العُجْمَةَ دابا» محسوم من
      * القصّة الإضافية (image-10.png). الكلمة الأخيرة من الشطر الأول تظل معلّمة:
@@ -214,7 +217,12 @@ export const U2L3_STEP_CONTENT: Record<string, U2L3StepContent> = {
       {
         kind: 'poem', heading: `${U2L3_SOURCE_TEXT.readingHeader} «${U2L3_POEM.title}» (من الكتاب)`,
         stanzas: [...U2L3_POEM.stanzas], poet: U2L3_POEM.poet,
-        source: u2l3Src(62, 'textbook_poetry', 'النص الشعري', undefined, U2L3_LOCKED_SOURCE_NOTES.poemLastStanza),
+        source: { ...u2l3Src(62, 'textbook_poetry', 'النص الشعري', undefined, U2L3_LOCKED_SOURCE_NOTES.poemFifthStanza), readabilityVerified: false },
+      },
+      {
+        kind: 'source_info', heading: 'حدّ مصدر معلن: البيت الخامس', gap: true,
+        lines: [U2L3_LOCKED_SOURCE_NOTES.poemFifthStanza],
+        source: u2l3Src(62, 'textbook_poetry', 'البيت الخامس', undefined, U2L3_LOCKED_SOURCE_NOTES.poemFifthStanza),
       },
       {
         kind: 'source_info', heading: 'حدّ مصدر معلن: البيت السادس', gap: true,
