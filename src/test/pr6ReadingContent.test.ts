@@ -80,7 +80,7 @@ describe('PR6 corpus: coverage of the main reading texts', () => {
       expect(byId(documentId).units).toBeGreaterThanOrEqual(row.parsedUnits);
     }
     expect(byId('unit2-lesson1-mukhtari').parsedUnits).toBe(6);
-    expect(byId('unit2-lesson2-dhakaa').parsedUnits).toBe(5);
+    expect(byId('unit2-lesson2-dhakaa').parsedUnits).toBe(11);
   });
 
   it('parses each prose sentence as a whole and names the syntactic functions', () => {
@@ -119,11 +119,11 @@ describe('PR6 corpus: coverage of the main reading texts', () => {
     expect(PR6_APPROVALS).toEqual({});
   });
 
-  it('covers every original «الذكاء الاصطناعي» unit with sourced explanation and keeps exactly the five existing irab', () => {
+  it('covers every original «الذكاء الاصطناعي» unit with sourced explanation and parses all eleven complete sentences', () => {
     const document = PR6_DOCUMENTS.find((row) => row.id === 'unit2-lesson2-dhakaa')!;
     const additions = additionsOf(document.id);
     expect(document.units).toHaveLength(13);
-    expect(additions).toHaveLength(18);
+    expect(additions).toHaveLength(24);
 
     for (const [index, unit] of document.units.entries()) {
       const matches = additions.filter((entry) => entry.unitId === unit.id && entry.kind === 'explanation');
@@ -136,19 +136,25 @@ describe('PR6 corpus: coverage of the main reading texts', () => {
       expect(entry.review.status).toBe('in_review');
     }
 
-    // No new sentence was parsed in this batch: the irab sample stays exactly
-    // the five whole sentences parsed before it, in their original units.
+    // Eleven whole sentences are parsed: all three narration sentences of
+    // section -١- plus eight complete sentences of section -٢-. Units 7 (very
+    // long eight-clause speech) and 9 (short dialogue fragment) stay unparsed.
     const parsedUnitIds = additions.filter((entry) => entry.kind === 'irab').map((entry) => entry.unitId);
     expect(parsedUnitIds).toEqual([
-      'dhakaa-s3-2', 'dhakaa-s4-1', 'dhakaa-s6-1', 'dhakaa-s8-1', 'dhakaa-s9-1',
+      'dhakaa-s1-1', 'dhakaa-s1-2', 'dhakaa-s2-1',
+      'dhakaa-s3-1', 'dhakaa-s3-2', 'dhakaa-s4-1', 'dhakaa-s4-2',
+      'dhakaa-s6-1', 'dhakaa-s7-2', 'dhakaa-s8-1', 'dhakaa-s9-1',
     ]);
-    expect(byId('unit2-lesson2-dhakaa').parsedUnits).toBe(5);
+    expect(byId('unit2-lesson2-dhakaa').parsedUnits).toBe(11);
     expect(byId('unit2-lesson2-dhakaa').explainedUnits).toBe(13);
     expect(byId('unit2-lesson2-dhakaa').bareUnits).toBe(0);
 
-    // The grammatical estimations that are not printed wording stay declared
-    // as uncertainty on the parse, never settled silently.
-    for (const unitId of ['dhakaa-s4-1', 'dhakaa-s6-1', 'dhakaa-s8-1', 'dhakaa-s9-1']) {
+    // The grammatical estimations and printed-text limits stay declared as
+    // uncertainty on the parse, never settled silently.
+    for (const unitId of [
+      'dhakaa-s1-1', 'dhakaa-s2-1', 'dhakaa-s3-1',
+      'dhakaa-s4-1', 'dhakaa-s6-1', 'dhakaa-s8-1', 'dhakaa-s9-1',
+    ]) {
       expect(additions.find((entry) => entry.unitId === unitId && entry.kind === 'irab')?.uncertaintyNote)
         .toBeTruthy();
     }
@@ -171,8 +177,8 @@ describe('PR6 corpus: coverage of the main reading texts', () => {
   it('uses unique ids for every entry', () => {
     const ids = PR6_ADDITIONS.map((entry) => entry.id);
     expect(new Set(ids).size).toBe(ids.length);
-    // لغتي ١٢ · العلماء الصغار ١٦ · بالعلم ترقى ١٠ · مخترع من بلادي ١٢ · الذكاء الاصطناعي ١٨
-    expect(PR6_ADDITIONS.length).toBe(68);
+    // لغتي ١٢ · العلماء الصغار ١٦ · بالعلم ترقى ١٠ · مخترع من بلادي ١٢ · الذكاء الاصطناعي ٢٤
+    expect(PR6_ADDITIONS.length).toBe(74);
   });
 
   it('separates the groups per document and keeps lessons apart', () => {
@@ -311,9 +317,9 @@ describe('PR6.1 gate: an awaited crop withholds the records it names', () => {
     }
   });
 
-  it('splits the corpus exactly: 28 withheld records and 40 free ones', () => {
+  it('splits the corpus exactly: 28 withheld records and 46 free ones', () => {
     expect(blockedAdditionIds()).toHaveLength(28);
-    expect(unblockedAdditionIds()).toHaveLength(40);
+    expect(unblockedAdditionIds()).toHaveLength(46);
     expect(blockedAdditionIds().length + unblockedAdditionIds().length).toBe(PR6_ADDITIONS.length);
     // Withheld: the whole p62 poem (5+1 verses) and the whole p74 poem.
     expect(blockedAdditionIds().filter((id) => id.includes('bil-ilm'))).toHaveLength(10);
