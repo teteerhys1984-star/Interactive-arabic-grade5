@@ -3,6 +3,7 @@ import {
   PR6_ADDITIONS,
   PR6_APPROVALS,
   PR6_CROP_REQUESTS,
+  PR6_CR0601_SOURCE_SEARCH,
   PR6_DOCUMENTS,
   PR6_GROUPS,
   PR6_LESSON2_BLOCKED,
@@ -10,6 +11,7 @@ import {
   pr6AdditionsFor,
   readingGroupsForLesson,
 } from '../data/reading/pr6';
+import CR0601_AUDIT_DOC from '../../docs/source-audits/lesson2-poem-full-text-search-cr-06-01.md?raw';
 import { studentAdditions } from '../data/reading/model';
 import { LUGHATI_READING } from '../data/reading/documents/lughati';
 import { studentReadingAnnotations } from '../data/reading/guard';
@@ -565,5 +567,101 @@ describe('PR6.2 grammatical audit: settled fixes & preserved source holds in the
     expect(v6.uncertaintyNote).toContain('حركة فاء الفعل «سَرتُ» غير مثبَتة');
     expect(v6.text).not.toContain('كَيفَ: اسم استفهام');
     expect(v6.text).toContain('خبر المبتدأ «أنا»');
+  });
+});
+
+/* ══════════════════════════════════════════════════════════════════════════
+   CR-06-01 — the poem's full text was actively searched and not found.
+   The negative result is enforced: no document, no unit, no record, no approval.
+   ══════════════════════════════════════════════════════════════════════════ */
+
+describe('CR-06-01: the lesson-2 poem was searched and is not in the project', () => {
+  const request = PR6_CROP_REQUESTS.find((entry) => entry.id === 'CR-06-01')!;
+  const search = request.verification!;
+
+  it('records a completed search with a negative outcome and zero authored records', () => {
+    expect(search).toBeDefined();
+    expect(search.outcome).toBe('full_text_not_found');
+    expect(search.checkedOn).toBe('2026-11-30');
+    expect(search.recordsAuthored).toBe(0);
+    expect(PR6_CR0601_SOURCE_SEARCH).toEqual(search);
+  });
+
+  it('names the audit document and keeps it in the project', () => {
+    expect(search.auditRef).toBe('docs/source-audits/lesson2-poem-full-text-search-cr-06-01.md');
+    expect(search.auditRef).toBe(PR6_LESSON2_BLOCKED.auditRef);
+    expect(CR0601_AUDIT_DOC).toContain('CR-06-01');
+    expect(CR0601_AUDIT_DOC).toContain('لم يُعثر على النص الكامل');
+    expect(CR0601_AUDIT_DOC).toContain('ص ١٣');
+    // The audit must state the consequence, not only the miss.
+    expect(CR0601_AUDIT_DOC).toContain('عدد السجلات المؤلفة من هذا البحث: **صفر**');
+  });
+
+  it('describes the history check on the FULL history, not on the shallow worktree', () => {
+    const history = search.searched.find((item) => item.area.includes('git'))!;
+    expect(history).toBeDefined();
+    // The worktree was a shallow clone: the claim must be built on the unshallowed history.
+    expect(history.findings).toContain('ضحلة');
+    expect(history.findings).toContain('--unshallow');
+    expect(history.findings).toContain('التاريخ الكامل');
+    expect(history.findings).not.toContain('التزام واحد');
+    // … and the audit document must record both the caveat and the re-check.
+    expect(CR0601_AUDIT_DOC).toContain('Shallow');
+    expect(CR0601_AUDIT_DOC).toContain('٢-أ');
+    expect(CR0601_AUDIT_DOC).toContain('git fetch --unshallow origin');
+    expect(CR0601_AUDIT_DOC).toContain('١٢٧');
+    // The conclusion still holds: still no book image, still zero records.
+    expect(search.outcome).toBe('full_text_not_found');
+    expect(search.recordsAuthored).toBe(0);
+  });
+
+  it('lists every searched area with a finding, and separates attested facts from invention', () => {
+    expect(search.searched.length).toBeGreaterThanOrEqual(6);
+    for (const item of search.searched) {
+      expect(item.area.trim().length).toBeGreaterThan(3);
+      expect(item.findings.trim().length).toBeGreaterThan(20);
+    }
+    expect(search.searched.map((item) => item.area).join(' ')).toContain('source-locks');
+    expect(search.searched.map((item) => item.area).join(' ')).toContain('git');
+    expect(search.attested.length).toBeGreaterThanOrEqual(4);
+    expect(search.attested.join(' ')).toContain('صالح هواري');
+    expect(search.whyNotSufficient.length).toBeGreaterThan(80);
+    // The two renderings of the refrain are the reason fragments cannot be adopted.
+    expect(search.whyNotSufficient).toContain('فالحكمة تنضج');
+    expect(search.whyNotSufficient).toContain('الحكمة لا تنضج إلا');
+  });
+
+  it('keeps the search attached to CR-06-01 only', () => {
+    const withSearch = PR6_CROP_REQUESTS.filter((entry) => entry.verification);
+    expect(withSearch.map((entry) => entry.id)).toEqual(['CR-06-01']);
+    for (const other of PR6_CROP_REQUESTS.filter((entry) => entry.id !== 'CR-06-01')) {
+      expect(other.verification).toBeUndefined();
+    }
+  });
+
+  it('authored nothing from the search: no lesson-2 document, unit or addition', () => {
+    expect(PR6_DOCUMENTS.filter((document) => document.lessonId === 'lesson2')).toEqual([]);
+    expect(PR6_GROUPS.map((group) => group.document.lessonId)).not.toContain('lesson2');
+    expect(pr6AdditionsFor('lesson2')).toEqual([]);
+    expect(readingGroupsForLesson('lesson2')).toEqual([]);
+    expect(PR6_LESSON2_BLOCKED.document).toBeNull();
+    expect(PR6_LESSON2_BLOCKED.recordsAuthored).toBe(0);
+    expect(PR6_LESSON2_BLOCKED.searchOutcome).toBe('full_text_not_found');
+    // No record may smuggle the poem's title or its quoted fragments into the corpus.
+    for (const entry of PR6_ADDITIONS) {
+      expect(entry.sourceText).not.toContain('بالرأي والرأي الآخر');
+      expect(entry.text).not.toContain('بالرأي والرأي الآخر');
+      expect(entry.sourceText).not.toContain('تنضج');
+      expect(entry.text).not.toContain('الحكمة لا تنضج إلا');
+    }
+  });
+
+  it('leaves the corpus and the review states exactly as they were', () => {
+    expect(PR6_ADDITIONS).toHaveLength(74);
+    expect(PR6_ADDITIONS.every((entry) => entry.review.status === 'in_review')).toBe(true);
+    expect(PR6_APPROVALS).toEqual({});
+    expect(PR6_CROP_REQUESTS).toHaveLength(5);
+    expect(request.blocked).toEqual([]);
+    expect(PR6_LESSON2_BLOCKED.requestId).toBe('CR-06-01');
   });
 });

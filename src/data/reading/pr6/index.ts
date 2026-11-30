@@ -21,7 +21,8 @@ export interface ReadingGroupSource {
  *
  * Deliberately NOT included:
  *  - Lesson 2 「بالرأي والرأي الآخر」 (p. 13): no printed poem in the project
- *    (declared source gap) → see `pending.ts`, request CR-06-01.
+ *    (declared source gap, searched again on 2026-11-30 with a negative result)
+ *    → see `pending.ts`, request CR-06-01 and `PR6_CR0601_SOURCE_SEARCH`.
  *  - Lesson 1 「السَّمَكَةُ الذَّهَبِيَّةُ」: its five-sentence requirement is already
  *    met by the existing 19-sentence `Lesson1IrabPage`; PR5 forbade moving or
  *    re-adopting that page, so PR6 does not duplicate it.
@@ -74,6 +75,11 @@ export function pr6Coverage(): DocumentCoverage[] {
   }));
 }
 
-export { PR6_CROP_REQUESTS, PR6_LESSON2_BLOCKED, pendingForLesson } from './pending';
+export {
+  PR6_CROP_REQUESTS,
+  PR6_CR0601_SOURCE_SEARCH,
+  PR6_LESSON2_BLOCKED,
+  pendingForLesson,
+} from './pending';
 export { PR6_APPROVALS, reviewFor } from './reviews';
-export type { CropRequest } from './pending';
+export type { CropRequest, CropSourceSearch, CropSearchOutcome } from './pending';
