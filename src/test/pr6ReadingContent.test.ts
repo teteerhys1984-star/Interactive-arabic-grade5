@@ -4,6 +4,7 @@ import {
   PR6_APPROVALS,
   PR6_CROP_REQUESTS,
   PR6_CR0601_SOURCE_SEARCH,
+  PR6_CR0602_SOURCE_SEARCH,
   PR6_DOCUMENTS,
   PR6_GROUPS,
   PR6_LESSON2_BLOCKED,
@@ -12,6 +13,7 @@ import {
   readingGroupsForLesson,
 } from '../data/reading/pr6';
 import CR0601_AUDIT_DOC from '../../docs/source-audits/lesson2-poem-full-text-search-cr-06-01.md?raw';
+import CR0602_AUDIT_DOC from '../../docs/source-audits/unit2-lesson3-verse6-word-search-cr-06-02.md?raw';
 import { studentAdditions } from '../data/reading/model';
 import { LUGHATI_READING } from '../data/reading/documents/lughati';
 import { studentReadingAnnotations } from '../data/reading/guard';
@@ -304,6 +306,51 @@ const APPROVED_SAFE: Review = {
 };
 
 const approvedCorpus = PR6_ADDITIONS.map((entry) => ({ ...entry, review: APPROVED_SAFE }));
+
+/* ══════════════════════════════════════════════════════════════════════════
+   CR-06-02 — public material did not resolve the printed word; no records added.
+   ══════════════════════════════════════════════════════════════════════════ */
+
+describe('CR-06-02: verse-6 word remains unresolved after source search', () => {
+  const request = PR6_CROP_REQUESTS.find((entry) => entry.id === 'CR-06-02')!;
+  const search = request.verification!;
+
+  it('records the word-level negative result and zero authored records', () => {
+    expect(search).toBeDefined();
+    expect(search).toEqual(PR6_CR0602_SOURCE_SEARCH);
+    expect(search.outcome).toBe('word_not_resolved');
+    expect(search.checkedOn).toBe('2026-11-30');
+    expect(search.recordsAuthored).toBe(0);
+    expect(request.blocked).toEqual([{
+      documentId: 'unit2-lesson3-bil-ilm',
+      units: ['bil-ilm-verse-6'],
+      kinds: ['explanation', 'irab'],
+    }]);
+  });
+
+  it('keeps the audit and contradictory, non-adopted public transcripts documented', () => {
+    expect(search.auditRef).toBe('docs/source-audits/unit2-lesson3-verse6-word-search-cr-06-02.md');
+    expect(CR0602_AUDIT_DOC).toContain('CR-06-02');
+    expect(CR0602_AUDIT_DOC).toContain('نمتكم');
+    expect(CR0602_AUDIT_DOC).toContain('ربتكم');
+    expect(CR0602_AUDIT_DOC).toContain('لم يُعتمد');
+    expect(search.searched.map((item) => item.findings).join(' ')).toContain('لم يُعتمد أي نص خارجي');
+    expect(search.whyNotSufficient).toContain('موافقة صريحة من المالك');
+  });
+
+  it('does not create verse-6 entries or change totals, approvals, or the unresolved source text', () => {
+    expect(PR6_ADDITIONS).toHaveLength(74);
+    expect(blockedAdditionIds()).toHaveLength(28);
+    expect(unblockedAdditionIds()).toHaveLength(46);
+    expect(PR6_APPROVALS).toEqual({});
+    expect(pr6AdditionsFor('unit2-lesson3-bil-ilm').filter((entry) => entry.unitId === 'bil-ilm-verse-6'))
+      .toEqual([]);
+    expect(bareUnitIds('unit2-lesson3-bil-ilm')).toEqual(['bil-ilm-verse-6']);
+    const verse = PR6_DOCUMENTS.find((row) => row.id === 'unit2-lesson3-bil-ilm')!
+      .units.find((unit) => unit.id === 'bil-ilm-verse-6')!;
+    expect(verse.text).toContain('غير محسوم');
+  });
+});
 
 describe('PR6.1 gate: an awaited crop withholds the records it names', () => {
   it('resolves every selector against a record that exists — no dangling block', () => {
@@ -631,10 +678,10 @@ describe('CR-06-01: the lesson-2 poem was searched and is not in the project', (
     expect(search.whyNotSufficient).toContain('الحكمة لا تنضج إلا');
   });
 
-  it('keeps the search attached to CR-06-01 only', () => {
+  it('keeps each completed search attached to its matching request', () => {
     const withSearch = PR6_CROP_REQUESTS.filter((entry) => entry.verification);
-    expect(withSearch.map((entry) => entry.id)).toEqual(['CR-06-01']);
-    for (const other of PR6_CROP_REQUESTS.filter((entry) => entry.id !== 'CR-06-01')) {
+    expect(withSearch.map((entry) => entry.id)).toEqual(['CR-06-01', 'CR-06-02']);
+    for (const other of PR6_CROP_REQUESTS.filter((entry) => !['CR-06-01', 'CR-06-02'].includes(entry.id))) {
       expect(other.verification).toBeUndefined();
     }
   });
