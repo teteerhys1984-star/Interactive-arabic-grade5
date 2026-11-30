@@ -766,7 +766,12 @@ describe('PR6.2 grammatical audit: settled fixes & preserved source holds in the
 
   it('keeps «سرتُ» suspended in «لغتي» verse 6 while fixing the clause structure around it', () => {
     const v6 = entryById('pr6-lesson3-lughati-lughati-verse-6-irab');
-    expect(v6.uncertaintyNote).toContain('حركة فاء الفعل «سَرتُ» غير مثبَتة');
+    // 2026-11-30: image cr-06-05-lughati-page26.png documents kasra (سِرْتُ) but record stays in_review blocked (documenting ≠ approval)
+    expect(v6.uncertaintyNote).toContain('توثيق مصدري 2026-11-30');
+    expect(v6.uncertaintyNote).toContain('سِرْتُ');
+    expect(v6.uncertaintyNote).toContain('in_review');
+    expect(v6.uncertaintyNote).toContain('محجوب');
+    expect(v6.text).toContain('سِرْتُ');
     expect(v6.text).not.toContain('كَيفَ: اسم استفهام');
     expect(v6.text).toContain('خبر المبتدأ «أنا»');
   });
