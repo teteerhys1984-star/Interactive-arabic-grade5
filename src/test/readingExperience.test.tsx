@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
-import { ReadingExperience } from '../components/curriculum/reading/ReadingExperience';
+import { ReadingExperience, splitHemistichs } from '../components/curriculum/reading/ReadingExperience';
 import { LessonIrabReference, ReadingGroup } from '../components/curriculum/reading/LessonIrabReference';
 import { Lesson3StepRenderer } from '../components/curriculum/Lesson3StepRenderer';
 import { LessonShell } from '../components/curriculum/LessonShell';
@@ -19,17 +19,25 @@ const approved: ReadingAddition = {
 };
 const lesson = getLessonById('lesson3')!.lesson;
 const group = (additions: ReadingAddition[]): ReadingGroup => ({ document: LUGHATI_READING, additions });
+/** The poem is printed as two facing hemistichs; both halves must be on screen. */
+const expectVersePrinted = (verse: string) => {
+  const halves = splitHemistichs(verse)!;
+  for (const half of halves) expect(screen.getByText(half)).toBeInTheDocument();
+};
 
 describe('reading and lesson-level parsing foundation', () => {
   it('uses the source poem unchanged and retains its vocabulary and activities', () => {
     expect(LUGHATI_READING.units.map((unit) => unit.text)).toEqual([...LESSON3_POEM.verses]);
-    // PR5 asserted an empty array. PR6 authors the lesson-3 corpus, so the
-    // contract becomes the one PR5 actually cares about: nothing reaches the
-    // student surface while the entries are unapproved.
-    expect(LUGHATI_ADDITIONS.length).toBeGreaterThan(0);
-    expect(studentAdditions(LUGHATI_READING, LUGHATI_ADDITIONS)).toEqual([]);
+    // PR5 asserted an empty array; PR6 authored the corpus; the owner approved
+    // verses 1–5 on 2026-12-01 (D1) after review. The contract PR5 cares about
+    // still holds: only approved, source-matching records reach the student, and
+    // verse 6 (pending, D2 / CR-06-05) reaches nothing.
+    const visible = studentAdditions(LUGHATI_READING, LUGHATI_ADDITIONS);
+    expect(visible).toHaveLength(10);
+    expect(visible.every((entry) => entry.unitId !== 'lughati-verse-6')).toBe(true);
     render(<Lesson3StepRenderer step={LESSON3_STEPS[1]} />);
-    expect(screen.getByText(LESSON3_POEM.verses[0])).toBeInTheDocument();
+    expectVersePrinted(LESSON3_POEM.verses[0]);
+    expectVersePrinted(LESSON3_POEM.verses[5]);
     expect(screen.queryByText('مرجع الإعراب')).not.toBeInTheDocument();
     expect(screen.getByRole('heading', { name: 'معجم الكلمات (من المصدر)' })).toBeInTheDocument();
     expect(screen.getByLabelText('نشاط المصدر L3-26-01')).toBeInTheDocument();
@@ -62,7 +70,7 @@ describe('reading and lesson-level parsing foundation', () => {
   it('renders one central reference only after the last step, without changing the reader or riddle', () => {
     render(<LessonShell lesson={lesson} renderStepContent={(step) => <Lesson3StepRenderer step={step} />} lessonEndContent={<LessonIrabReference lessonId="lesson3" groups={[group([approved])]} />} />);
     fireEvent.click(screen.getByRole('button', { name: /الخطوة 2:/ }));
-    expect(screen.getByText(LESSON3_POEM.verses[0])).toBeInTheDocument();
+    expectVersePrinted(LESSON3_POEM.verses[0]);
     expect(screen.queryByText('مرجع الإعراب')).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: /الخطوة 8:/ }));
     expect(screen.getAllByText('مرجع الإعراب')).toHaveLength(1);
@@ -88,10 +96,20 @@ describe('reading and lesson-level parsing foundation', () => {
     expect(screen.queryByText('EMPTY')).not.toBeInTheDocument();
     expect(screen.queryByText('OTHER')).not.toBeInTheDocument();
   });
-  it('production lesson has no central entry and never adds a riddle or hidden group', () => {
+  it('production lesson: the central entry holds exactly the five approved verses, and never adds a riddle or hidden group', () => {
     render(<LessonFlow lesson={lesson} />);
-    fireEvent.click(screen.getByRole('button', { name: /الخطوة 8:/ }));
+    // Reading step: the in-place parsing control exists; the central reference is not here.
+    fireEvent.click(screen.getByRole('button', { name: /الخطوة 2:/ }));
+    expect(screen.getByRole('button', { name: 'إعراب هذا النص كلمةً كلمة' })).toBeInTheDocument();
     expect(screen.queryByText('مرجع الإعراب')).not.toBeInTheDocument();
+    // Last step: one central reference, five parsed verses, verse 6 bare.
+    fireEvent.click(screen.getByRole('button', { name: /الخطوة 8:/ }));
+    expect(screen.getAllByText('مرجع الإعراب')).toHaveLength(1);
+    fireEvent.click(screen.getByText('مرجع الإعراب'));
+    const poemGroup = screen.getByRole('region', { name: LUGHATI_READING.heading });
+    expect(poemGroup).toHaveAttribute('id', 'irab-lesson3-lughati');
+    expect(poemGroup.querySelectorAll('.reading-unit')).toHaveLength(5);
+    expect(screen.queryByRole('region', { name: /إعراب قصيدة/ })).not.toBeInTheDocument();
     expect(screen.queryByText(/أتواصل شفهياً/)).not.toBeInTheDocument();
     expect(screen.queryByText(/أستمع إلى النص/)).not.toBeInTheDocument();
   });

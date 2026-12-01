@@ -11,7 +11,33 @@
 .reading-annotations { margin: 1rem 0; padding: 1rem; border: 1px solid var(--line, #dbe4e2); border-radius: 12px; background: #fff; }
 .reading-quotation { margin: .25rem 0 .5rem; padding-inline-start: .75rem; border-inline-start: 3px solid var(--line, #dbe4e2); font-weight: 600; overflow-wrap: anywhere; }
 .reading-uncertainty { margin: .35rem 0 .75rem; font-size: .9rem; line-height: 1.7; color: #6b4a12; background: #fdf6e3; border: 1px solid #f0dcae; border-radius: 8px; padding: .5rem .75rem; overflow-wrap: anywhere; }
+/* ---- The in-place parsing disclosure (opens the same group the central reference holds) ---- */
 .reading-irab-link { margin: .75rem 0; font-size: .95rem; }
-.reading-irab-link a { color: #176a52; font-weight: 700; text-decoration: underline; text-underline-offset: 3px; }
-.reading-irab-link a:focus-visible { outline: 3px solid #176a52; outline-offset: 3px; border-radius: 4px; }
+.reading-irab-toggle { font-weight: 700; }
+.reading-irab-toggle:focus-visible { outline: 3px solid #176a52; outline-offset: 3px; border-radius: 4px; }
+.reading-irab-inline { margin: .75rem 0 0; padding: .75rem 1rem; border: 1px solid var(--line, #dbe4e2); border-radius: 12px; background: #fff; }
 .reading-group:target { outline: 3px solid #176a52; outline-offset: 4px; border-radius: 12px; }
+
+/* ---- A printed verse as two facing hemistichs (same rules PR #48 applied to the p. 62 and p. 74 poems) ---- */
+.reading-poem-line {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  column-gap: 2.2rem;
+  padding: .1rem 0;
+  font-size: 1.12rem;
+  line-height: 2;
+}
+.reading-poem-right, .reading-poem-left { text-align: right; }
+@media (max-width: 700px) {
+  .reading-poem-line {
+    grid-template-columns: 1fr;
+    column-gap: 0;
+    row-gap: .15rem;
+    font-size: 1.06rem;
+    line-height: 1.9;
+  }
+  .reading-poem-left {
+    padding-inline-start: 1.1rem;
+    border-inline-start: 2px solid var(--line, #cfd9d7);
+  }
+}

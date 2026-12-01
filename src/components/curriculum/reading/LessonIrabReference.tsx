@@ -10,6 +10,49 @@ export interface ReadingGroup {
 }
 
 /**
+ * One document's parsed units — the single rendering of a «reading group».
+ *
+ * Shared by the two surfaces that show a parse: the central reference at the end
+ * of the lesson (`LessonIrabReference`, with the stable anchor) and the in-place
+ * disclosure under the text itself (`ReadingIrabLink`). Both pass ONLY entries
+ * that already cleared `studentReadingAnnotations`, so this view never decides
+ * what a student may see; it only prints what it is given.
+ */
+export const IrabGroupView: React.FC<{
+  document: ReadingDocument;
+  entries: readonly ReadingAddition[];
+  /** Stable anchor, used by the central reference so the group can be targeted. */
+  id?: string;
+  /** Landmark name; the in-place disclosure passes its own so two regions on one step never share a name. */
+  label?: string;
+}> = ({ document, entries, id, label }) => (
+  <section
+    {...(id ? { id } : {})}
+    className="reading-group"
+    aria-label={label ?? document.heading}
+  >
+    <h3>{document.heading}</h3>
+    <SourceBadge source={document.source} />
+    {document.units.map((unit) => {
+      const unitEntries = entries.filter((entry) => entry.unitId === unit.id);
+      return unitEntries.length ? <div key={unit.id} className="reading-unit">
+        <p className="reading-quotation">{unit.text}</p>
+        {unitEntries.map((entry) => (
+          <React.Fragment key={entry.id}>
+            <p>{entry.text}</p>
+            {entry.uncertaintyNote && (
+              <p className="reading-uncertainty" role="note">
+                <strong>حدّ مصدر معلن:</strong> {entry.uncertaintyNote}
+              </p>
+            )}
+          </React.Fragment>
+        ))}
+      </div> : null;
+    })}
+  </section>
+);
+
+/**
  * The single central parsing reference, rendered once at the end of a lesson.
  *
  * Rules kept from PR5 and tightened in PR6:
@@ -34,31 +77,7 @@ export const LessonIrabReference: React.FC<{ lessonId: string; groups: readonly 
     <details className="lesson-irab-reference">
       <summary>مرجع الإعراب</summary>
       {available.map(({ document, entries }) => (
-        <section
-          key={document.id}
-          id={irabAnchorId(document.id)}
-          className="reading-group"
-          aria-label={document.heading}
-        >
-          <h3>{document.heading}</h3>
-          <SourceBadge source={document.source} />
-          {document.units.map((unit) => {
-            const unitEntries = entries.filter((entry) => entry.unitId === unit.id);
-            return unitEntries.length ? <div key={unit.id} className="reading-unit">
-              <p className="reading-quotation">{unit.text}</p>
-              {unitEntries.map((entry) => (
-                <React.Fragment key={entry.id}>
-                  <p>{entry.text}</p>
-                  {entry.uncertaintyNote && (
-                    <p className="reading-uncertainty" role="note">
-                      <strong>حدّ مصدر معلن:</strong> {entry.uncertaintyNote}
-                    </p>
-                  )}
-                </React.Fragment>
-              ))}
-            </div> : null;
-          })}
-        </section>
+        <IrabGroupView key={document.id} document={document} entries={entries} id={irabAnchorId(document.id)} />
       ))}
     </details>
   );

@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
-import { ReadingExperience } from '../components/curriculum/reading/ReadingExperience';
+import { ReadingExperience, splitHemistichs } from '../components/curriculum/reading/ReadingExperience';
 import { ReadingIrabLink } from '../components/curriculum/reading/ReadingIrabLink';
 import { LessonIrabReference } from '../components/curriculum/reading/LessonIrabReference';
 import { LessonShell } from '../components/curriculum/LessonShell';
@@ -16,7 +16,9 @@ import { MUKHTARI_READING } from '../data/reading/documents/mukhtari';
 import { DHAKAA_READING } from '../data/reading/documents/dhakaa';
 import { LUGHATI_PR6_ADDITIONS } from '../data/reading/pr6/lughati';
 import { ReadingAddition, ReadingDocument } from '../data/reading/model';
-import { readingGroupsForLesson, PR6_ADDITIONS } from '../data/reading/pr6';
+import { readingGroupsForLesson, PR6_ADDITIONS, PR6_DOCUMENTS } from '../data/reading/pr6';
+import { getStudentSteps } from '../components/curriculum/studentVisibility';
+import { LessonFlow } from '../components/curriculum/LessonFlow';
 import { getLessonById } from '../data/curriculumRegistry';
 import { getLessonTestByLessonId, getUnitTestByUnitId } from '../data/assessments';
 import { clearRiddleAttemptConfirmation, confirmRiddleAttempt, RIDDLE_COMPLETION_STORAGE_KEY } from '../utils/riddleGuard';
@@ -70,36 +72,73 @@ const lesson3 = getLessonById('lesson3')!.lesson;
 const lughatiApprovedGroups = [{ document: LUGHATI_READING, additions: approve(LUGHATI_PR6_ADDITIONS) }];
 
 describe('PR6 surfaces: production stays silent while the corpus is in review', () => {
-  it('shows no verse explanation, no link and no reference for any authored document', () => {
-    render(<Lesson3StepRenderer step={stepOf('lesson3', 'l3-s2')} />);
-    expect(screen.queryByText('شرح الأبيات (إعداد المنصة)')).not.toBeInTheDocument();
-    expect(screen.queryByText('مرجع الإعراب')).not.toBeInTheDocument();
-    expect(screen.queryByRole('link', { name: /مرجع الإعراب/ })).not.toBeInTheDocument();
-    cleanup();
-
+  it('shows no verse explanation, no parsing control and no reference for the four documents still in review', () => {
     render(<Unit3Lesson1StepRenderer step={stepOf('unit3-lesson1', 'u3l1-s2')} />);
     expect(screen.queryByText('شرح الأبيات (إعداد المنصة)')).not.toBeInTheDocument();
-    expect(screen.queryByRole('link', { name: /مرجع الإعراب/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /إعراب/ })).not.toBeInTheDocument();
+    expect(screen.queryByText('مرجع الإعراب')).not.toBeInTheDocument();
     cleanup();
 
     render(<Unit2Lesson3StepRenderer step={stepOf('unit2-lesson3', 'u2l3-s2')} />);
     expect(screen.queryByText('شرح الأبيات (إعداد المنصة)')).not.toBeInTheDocument();
-    expect(screen.queryByRole('link', { name: /مرجع الإعراب/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /إعراب/ })).not.toBeInTheDocument();
     cleanup();
 
     render(<Unit2Lesson1StepRenderer step={stepOf('unit2-lesson1', 'u2l1-s2')} />);
     expect(screen.queryByText('شرح النص (إعداد المنصة)')).not.toBeInTheDocument();
-    expect(screen.queryByRole('link', { name: /مرجع الإعراب/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /إعراب/ })).not.toBeInTheDocument();
     cleanup();
 
     render(<Unit2Lesson2StepRenderer step={stepOf('unit2-lesson2', 'u2l2-s2')} />);
     expect(screen.queryByText('شرح النص (إعداد المنصة)')).not.toBeInTheDocument();
-    expect(screen.queryByRole('link', { name: /مرجع الإعراب/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /إعراب/ })).not.toBeInTheDocument();
+  });
+
+  it('«لغتي» (owner approval 2026-12-01, D1): five approved verses explained on the reading step, verse 6 bare, parsing reachable in place', () => {
+    const approvedExplanations = LUGHATI_PR6_ADDITIONS
+      .filter((entry) => entry.kind === 'explanation' && entry.review.status === 'approved');
+    const verse6 = (kind: 'explanation' | 'irab') =>
+      LUGHATI_PR6_ADDITIONS.find((entry) => entry.unitId === 'lughati-verse-6' && entry.kind === kind)!;
+    expect(approvedExplanations).toHaveLength(5);
+    expect(verse6('explanation').review.status).toBe('in_review');
+    expect(verse6('irab').review.status).toBe('in_review');
+
+    const { container } = render(<Lesson3StepRenderer step={stepOf('lesson3', 'l3-s2')} />);
+    for (const entry of approvedExplanations) expect(screen.getByText(entry.text)).toBeInTheDocument();
+    expect(container.querySelectorAll('.reading-explanation')).toHaveLength(5);
+    // Verse 6 is printed as poem text only — no explanation, no parse, nothing invented.
+    expect(screen.queryByText(verse6('explanation').text)).not.toBeInTheDocument();
+    expect(screen.queryByText(verse6('irab').text)).not.toBeInTheDocument();
+    expect(container.querySelectorAll('.reading-poem-line')).toHaveLength(6);
+
+    // Parsing is reachable right here, but nothing is mounted until the learner asks.
+    const toggle = screen.getByRole('button', { name: 'إعراب هذا النص كلمةً كلمة' });
+    expect(toggle).toHaveAttribute('aria-expanded', 'false');
+    expect(container.querySelector('.reading-group')).toBeNull();
+    fireEvent.click(toggle);
+    expect(toggle).toHaveAttribute('aria-expanded', 'true');
+    const inline = screen.getByRole('region', { name: `إعراب ${LUGHATI_READING.heading}` });
+    expect(inline.querySelectorAll('.reading-unit')).toHaveLength(5);
+    expect(screen.getByText(LUGHATI_PR6_ADDITIONS.find((entry) => entry.unitId === 'lughati-verse-1' && entry.kind === 'irab')!.text))
+      .toBeInTheDocument();
+    expect(screen.queryByText(verse6('irab').text)).not.toBeInTheDocument();
+    // The central reference is not on this step: it lives at the end of the lesson only.
+    expect(screen.queryByText('مرجع الإعراب')).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'إخفاء إعراب النص' }));
+    expect(container.querySelector('.reading-group')).toBeNull();
   });
 
   it('keeps the reading text itself untouched and visible', () => {
-    render(<Lesson3StepRenderer step={stepOf('lesson3', 'l3-s2')} />);
-    for (const verse of LUGHATI_READING.units) expect(screen.getByText(verse.text)).toBeInTheDocument();
+    const { container } = render(<Lesson3StepRenderer step={stepOf('lesson3', 'l3-s2')} />);
+    // Each poem unit is printed as two facing hemistichs; no character is lost or reordered.
+    for (const verse of LUGHATI_READING.units) {
+      const halves = splitHemistichs(verse.text);
+      expect(halves, verse.id).not.toBeNull();
+      for (const half of halves!) expect(screen.getByText(half)).toBeInTheDocument();
+    }
+    const printed = [...container.querySelectorAll('.reading-poem-line')]
+      .map((line) => [...line.querySelectorAll('span')].map((span) => span.textContent).join(' / '));
+    expect(printed).toEqual([...LUGHATI_READING.units.map((unit) => unit.text)]);
     cleanup();
     render(<Unit2Lesson1StepRenderer step={stepOf('unit2-lesson1', 'u2l1-s2')} />);
     expect(screen.getByText(/النص: «مُخْتَرِعٌ مِنْ بِلَادِي»/)).toBeInTheDocument();
@@ -162,26 +201,33 @@ describe('PR6 surfaces: approved content renders per verse, with a working ancho
     expect(screen.getByText(additions.find((entry) => entry.kind === 'irab')!.text)).toBeInTheDocument();
   });
 
-  it('links from the reader to the exact group anchor, and only for approved parsing', () => {
+  it('opens the document’s parsing in place — only for approved parsing — while the central reference keeps its anchor', () => {
     const noIrab = approve(LUGHATI_PR6_ADDITIONS.filter((entry) => entry.kind === 'explanation'));
     render(<ReadingIrabLink document={LUGHATI_READING} additions={noIrab} />);
-    expect(screen.queryByRole('link')).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /إعراب/ })).not.toBeInTheDocument();
     cleanup();
 
-    render(<ReadingIrabLink document={LUGHATI_READING} additions={approve(LUGHATI_PR6_ADDITIONS)} />);
-    expect(screen.getByRole('link')).toHaveAttribute('href', '#irab-lesson3-lughati');
+    const allApproved = approve(LUGHATI_PR6_ADDITIONS);
+    const verse1Irab = allApproved.find((entry) => entry.kind === 'irab' && entry.unitId === 'lughati-verse-1')!;
+    const { container } = render(<ReadingIrabLink document={LUGHATI_READING} additions={allApproved} />);
+    const toggle = screen.getByRole('button', { name: 'إعراب هذا النص كلمةً كلمة' });
+    // Nothing is mounted before the learner asks.
+    expect(container.querySelector('.reading-group')).toBeNull();
+    expect(screen.queryByText(verse1Irab.text)).not.toBeInTheDocument();
+    fireEvent.click(toggle);
+    expect(toggle).toHaveAttribute('aria-expanded', 'true');
+    expect(screen.getByText(verse1Irab.text)).toBeInTheDocument();
+    // Same group shape as the central reference (five verses; verse 6 withheld by CR-06-05), no anchor of its own.
+    const inline = screen.getByRole('region', { name: `إعراب ${LUGHATI_READING.heading}` });
+    expect(inline.querySelectorAll('.reading-unit')).toHaveLength(5);
+    expect(inline).not.toHaveAttribute('id');
+    fireEvent.click(screen.getByRole('button', { name: 'إخفاء إعراب النص' }));
+    expect(screen.queryByText(verse1Irab.text)).not.toBeInTheDocument();
     cleanup();
 
-    render(
-      <>
-        <ReadingIrabLink document={LUGHATI_READING} additions={approve(LUGHATI_PR6_ADDITIONS)} />
-        <LessonIrabReference lessonId="lesson3" groups={lughatiApprovedGroups} />
-      </>,
-    );
-    const href = screen.getByRole('link').getAttribute('href')!;
-    const target = document.querySelector(href);
-    expect(target).not.toBeNull();
-    expect(target).toHaveClass('reading-group');
+    // The central reference is unchanged: one region per document under the stable anchor.
+    render(<LessonIrabReference lessonId="lesson3" groups={lughatiApprovedGroups} />);
+    expect(screen.getByRole('region', { name: LUGHATI_READING.heading })).toHaveAttribute('id', 'irab-lesson3-lughati');
   });
 
   it('separates poem and prose groups, with one region per document', () => {
@@ -260,7 +306,7 @@ describe('PR6 surfaces: the shared riddle guard covers explanations, parses and 
       </>,
     );
     expect(container.querySelectorAll('.reading-annotations')).toHaveLength(0);
-    expect(screen.queryByRole('link')).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /إعراب/ })).not.toBeInTheDocument();
     expect(screen.queryByText('مرجع الإعراب')).not.toBeInTheDocument();
 
     expect(confirmRiddleAttempt({ b1: 'أ', b2: 'ب', b3: 'ج', b4: 'د' })).toBe(true);
@@ -273,8 +319,10 @@ describe('PR6 surfaces: the shared riddle guard covers explanations, parses and 
       </>,
     );
     expect(after.container.querySelectorAll('.reading-annotations')).toHaveLength(1);
-    expect(screen.getByRole('link')).toHaveAttribute('href', '#irab-pr6-guarded-riddle');
+    expect(screen.getByRole('button', { name: 'إعراب هذا النص كلمةً كلمة' })).toBeInTheDocument();
     expect(screen.getByText('مرجع الإعراب')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'إعراب هذا النص كلمةً كلمة' }));
+    expect(screen.getByRole('region', { name: `إعراب ${guardedDocument.heading}` })).toBeInTheDocument();
   });
 
   it('does not guard ordinary reading documents', () => {
@@ -283,6 +331,38 @@ describe('PR6 surfaces: the shared riddle guard covers explanations, parses and 
       <ReadingExperience mode="annotations" document={clone} additions={additions} />,
     );
     expect(container.querySelectorAll('.reading-annotations')).toHaveLength(1);
+  });
+});
+
+describe('Production after the owner approval of 2026-12-01: the five lessons side by side', () => {
+  const lessons = ['lesson3', 'unit3-lesson1', 'unit2-lesson3', 'unit2-lesson1', 'unit2-lesson2'] as const;
+
+  it.each(lessons)('%s: parsing surfaces appear exactly where records are approved, and nowhere else', (lessonId) => {
+    const lesson = getLessonById(lessonId)!.lesson;
+    const steps = getStudentSteps(lesson);
+    const document = PR6_DOCUMENTS.find((row) => row.lessonId === lessonId)!;
+    const readingIndex = steps.findIndex((step) => step.id === document.stepId);
+    expect(readingIndex).toBeGreaterThanOrEqual(0);
+    const approved = lessonId === 'lesson3';
+
+    render(<LessonFlow lesson={lesson} />);
+    // Reading step: the in-place control exists only for «لغتي» (the only approved corpus); the central reference never sits here.
+    fireEvent.click(screen.getByRole('button', { name: new RegExp(`الخطوة ${readingIndex + 1}:`) }));
+    expect(Boolean(screen.queryByRole('button', { name: 'إعراب هذا النص كلمةً كلمة' }))).toBe(approved);
+    expect(screen.queryByText('مرجع الإعراب')).not.toBeInTheDocument();
+    if (approved) {
+      // Two landmarks on one step must not share a name: the reader and its parsing group.
+      expect(screen.getByRole('region', { name: document.heading })).toBeInTheDocument();
+      fireEvent.click(screen.getByRole('button', { name: 'إعراب هذا النص كلمةً كلمة' }));
+      expect(screen.getByRole('region', { name: `إعراب ${document.heading}` })).toBeInTheDocument();
+    }
+    // Last step: the central reference appears only for «لغتي», with the five approved verses.
+    fireEvent.click(screen.getByRole('button', { name: new RegExp(`الخطوة ${steps.length}:`) }));
+    expect(Boolean(screen.queryByText('مرجع الإعراب'))).toBe(approved);
+    if (approved) {
+      fireEvent.click(screen.getByText('مرجع الإعراب'));
+      expect(screen.getByRole('region', { name: document.heading }).querySelectorAll('.reading-unit')).toHaveLength(5);
+    }
   });
 });
 
@@ -402,7 +482,8 @@ describe('PR6.1 surfaces: awaiting a crop outranks approval', () => {
       expect(group.querySelectorAll('.reading-unit')).toHaveLength(expected);
       cleanup();
       render(<ReadingIrabLink document={document} additions={fullyApproved(document)} />);
-      expect(screen.getByRole('link')).toHaveAttribute('href', `#irab-${document.id}`);
+      fireEvent.click(screen.getByRole('button', { name: 'إعراب هذا النص كلمةً كلمة' }));
+      expect(screen.getByRole('region', { name: `إعراب ${document.heading}` }).querySelectorAll('.reading-unit')).toHaveLength(expected);
     }
   });
 
