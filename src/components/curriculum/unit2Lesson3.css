@@ -38,6 +38,44 @@
   color: #4c625f;
 }
 
+/* Settlement state of one printed position, inside the verse line.
+   It marks the position as unsettled instead of letting the data notation
+   («[ … ]») print as if it were part of the poem. Same amber family the project
+   already uses for declared source limits, but sized to sit inside a verse. */
+.u2l3-unresolved-mark {
+  display: inline-block;
+  margin-inline-start: .3rem;
+  padding: .05rem .45rem;
+  border: 1px dashed #b8862b;
+  border-radius: 6px;
+  background: #fdf6e3;
+  color: #6b4a12;
+  font-size: .82rem;
+  font-weight: 600;
+  line-height: 1.6;
+  vertical-align: middle;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+/* Below the tablet breakpoint the two printed columns are too narrow to read a
+   half-verse without ragging, so each half takes its own row: صدر then عجز,
+   following the printed reading order rather than a squeezed two-column grid. */
+@media (max-width: 700px) {
+  .u2l3-poem { padding: .75rem .8rem; }
+  .u2l3-poem-line {
+    grid-template-columns: 1fr;
+    column-gap: 0;
+    row-gap: .15rem;
+    font-size: 1.06rem;
+    line-height: 1.9;
+  }
+  .u2l3-poem-left {
+    padding-inline-start: 1.1rem;
+    border-inline-start: 2px solid var(--line, #cfd9d7);
+  }
+}
+
 /* Printed gap / limit panels stay visually distinguished from book text. */
 .u2l3-step-renderer .l2-gap-notice { margin-top: .6rem; }
 .u2l3-printed-parts {

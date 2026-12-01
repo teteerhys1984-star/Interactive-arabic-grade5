@@ -38,6 +38,25 @@
   color: #4c625f;
 }
 
+/* Below the tablet breakpoint the two printed columns are too narrow to read a
+   half-verse without ragging, so each half takes its own row: صدر then عجز,
+   following the printed reading order rather than a squeezed two-column grid.
+   This poem has no unsettled position, so no inside-verse marker is styled here. */
+@media (max-width: 700px) {
+  .u3l1-poem { padding: .75rem .8rem; }
+  .u3l1-poem-line {
+    grid-template-columns: 1fr;
+    column-gap: 0;
+    row-gap: .15rem;
+    font-size: 1.06rem;
+    line-height: 1.9;
+  }
+  .u3l1-poem-left {
+    padding-inline-start: 1.1rem;
+    border-inline-start: 2px solid var(--line, #cfd9d7);
+  }
+}
+
 /* Printed gap / limit panels stay visually distinguished from book text. */
 .u3l1-step-renderer .l2-gap-notice { margin-top: .6rem; }
 .u3l1-printed-parts {
