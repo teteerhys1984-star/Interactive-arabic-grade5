@@ -33,6 +33,13 @@ const PoemVerse: React.FC<{ text: string }> = ({ text }) => {
 /**
  * The reader owns only the original text and approved explanations (`kind === 'explanation'`).
  *
+ * Poetry display (owner decision 2026-12-01, general rule for every poem in the
+ * platform): a document classified `kind: 'poem'` prints each of its units as two
+ * facing hemistichs — in reader mode (the text itself) and in annotations mode
+ * (the quoted verse above its explanation). Prose documents are never split.
+ * The split is display-only: the unit text, its diacritics, `sourceText`
+ * matching, explanations, parses and approval states are untouched.
+ *
  * PR6 adds two things without changing that ownership:
  *  - `mode: 'annotations'` renders a «شرح الأبيات» section for a text whose
  *    original wording is already printed by its own lesson renderer (poems of
@@ -75,7 +82,9 @@ export const ReadingExperience: React.FC<{
         <ol className="source-sentence-list reading-units">
           {annotated.map((unit) => (
             <li key={unit.id}>
-              <p className="reading-quotation">{unit.text}</p>
+              <p className="reading-quotation">
+                {document.kind === 'poem' ? <PoemVerse text={unit.text} /> : unit.text}
+              </p>
               {explanations.filter((entry) => entry.unitId === unit.id).map((entry) => (
                 <React.Fragment key={entry.id}>
                   <p className="reading-explanation">{entry.text}</p>
