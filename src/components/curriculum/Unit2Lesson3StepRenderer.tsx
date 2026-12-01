@@ -17,6 +17,7 @@ import { ReadingExperience } from './reading/ReadingExperience';
 import { ReadingIrabLink } from './reading/ReadingIrabLink';
 import { BIL_ILM_READING } from '../../data/reading/documents/bilIlmTarqa';
 import { BIL_ILM_PR6_ADDITIONS } from '../../data/reading/pr6/bilIlmTarqa';
+import { splitUnresolvedPositions } from './unresolvedMarker';
 import './unit2Lesson3.css';
 
 /**
@@ -73,6 +74,30 @@ export const Unit2Lesson3StepRenderer: React.FC<{ step: LessonStep }> = ({ step 
 
 type SourceBlock = Extract<U2L3Block, { kind: 'source_info' | 'source_sentences' | 'vocab' | 'rule' | 'instruction' | 'source_table' | 'poem' }>;
 
+/**
+ * One half-verse of printed text.
+ *
+ * A half-verse is normally plain book wording. Where the data records a position
+ * that is not yet settled visually, the marker is printed as a chip carrying its
+ * own label, so the brackets of the internal notation never reach the student as
+ * if they were part of the poem. The chip does not soften the statement: it still
+ * says the position is unsettled.
+ */
+const PrintedHalf: React.FC<{ text: string }> = ({ text }) => {
+  const segments = splitUnresolvedPositions(text);
+  return (
+    <>
+      {segments.map((segment, index) => segment.kind === 'text'
+        ? <React.Fragment key={index}>{segment.text}</React.Fragment>
+        : (
+          <span key={index} className="u2l3-unresolved-mark" role="note">
+            {segment.text}
+          </span>
+        ))}
+    </>
+  );
+};
+
 const SourceSection: React.FC<{ label: string; block: SourceBlock; children: React.ReactNode }> = ({ label, block, children }) => (
   <section className={`l2-source-info ${block.kind === 'source_info' && block.gap ? 'l2-source-gap-panel' : ''}`}>
     <header className="block-source-head">
@@ -126,8 +151,8 @@ const U2L3BlockView: React.FC<{ block: U2L3Block }> = ({ block }) => {
             {block.stanzas.map((line, index) => (
               <React.Fragment key={index}>
                 <div className="u2l3-poem-line">
-                  <span className="u2l3-poem-right">{line.right}</span>
-                  <span className="u2l3-poem-left">{line.left}</span>
+                  <span className="u2l3-poem-right"><PrintedHalf text={line.right} /></span>
+                  <span className="u2l3-poem-left"><PrintedHalf text={line.left} /></span>
                 </div>
                 {index % 2 === 1 && <div className="u2l3-poem-separator" aria-hidden="true">{U2L3_POEM.stanzaSeparator}</div>}
               </React.Fragment>

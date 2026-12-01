@@ -14,6 +14,9 @@ import { ALL_ASSESSMENTS, getLessonTestByLessonId } from '../data/assessments';
 import { U2L3_ACTIVITIES, U2L3_ACTIVITY_BY_ID, U2L3_COVERAGE } from '../data/unit2Lesson3/activities';
 import { U2L3_POEM, U2L3_SOURCE_TEXT, U2L3_STEPS, U2L3_STEP_CONTENT } from '../data/unit2Lesson3/content';
 import { U2L3_LOCKED_SOURCE_NOTES } from '../data/unit2Lesson3/sourceMeta';
+import { hasUnresolvedPosition, splitUnresolvedPositions } from '../components/curriculum/unresolvedMarker';
+import { blockedAdditionIds, unblockedAdditionIds } from '../data/reading/pr6/blocking';
+import { PR6_APPROVALS } from '../data/reading/pr6/reviews';
 import { auditCurriculum } from '../utils/audit';
 import { readLearningLocation, writeLearningLocation } from '../utils/learningProgress';
 import { draftKey } from '../utils/draftStorage';
@@ -226,7 +229,10 @@ describe('Unit 2 Lesson 3 — بِالْعِلْمِ تَرْقَى (ص٦١–٦
     expect(within(opening).getByText('مادة موثقة من الكتاب')).toBeInTheDocument();
     expect(within(opening).getByText(U2L3_SOURCE_TEXT.openingRiddle)).toBeInTheDocument();
     view.rerender(<Unit2Lesson3StepRenderer step={U2L3_STEPS[1]} />);
-    expect(screen.getByText(/لُغَةُ الضّادِ \[موضع غير محسوم بصرياً\]/)).toBeInTheDocument();
+    // ص٦٢: النص المثبت من الشطر الأول يبقى كما هو، والموضع غير المحسوم يظهر
+    // وسماً منفصلاً لا أقواساً حرفية داخل القصيدة (انظر اختبارات العرض أدناه).
+    expect(screen.getByText(/لُغَةُ الضّادِ/)).toBeInTheDocument();
+    expect(screen.getByText('موضع غير محسوم بصرياً')).toBeInTheDocument();
     view.rerender(<Unit2Lesson3StepRenderer step={U2L3_STEPS[5]} />);
     const diagram = screen.getByLabelText('نشاط المصدر U2L3-65-02');
     expect(within(diagram).getByLabelText('عملي وفق المثال')).toHaveValue('');
@@ -239,4 +245,77 @@ describe('Unit 2 Lesson 3 — بِالْعِلْمِ تَرْقَى (ص٦١–٦
     fields.forEach((field) => expect(field).toHaveValue(''));
   });
 
+  it('prints an unsettled position as a labelled marker, never as the data notation', () => {
+    const view = render(<Unit2Lesson3StepRenderer step={U2L3_STEPS[1]} />);
+    const poem = view.container.querySelector('.u2l3-poem')!;
+
+    // ١) لا تظهر الأقواس الحرفية للتدوين الداخلي في أي مكان يراه الطالب.
+    expect(poem.textContent).not.toContain('[');
+    expect(poem.textContent).not.toContain(']');
+    expect(poem.textContent).not.toContain('[موضع غير محسوم بصرياً]');
+
+    // ٢) الموضع المحسوم من الشطر الأول يبقى مطبوعاً كما هو.
+    expect(within(poem as HTMLElement).getByText(/لُغَةُ الضّادِ/)).toBeInTheDocument();
+    expect(poem.textContent).toContain('لُغَةُ الضّادِ');
+
+    // ٣) الوسم يحمل عبارته كاملة، فلا تُخفَّف حقيقة أن الموضع غير محسوم.
+    const mark = within(poem as HTMLElement).getByRole('note');
+    expect(mark).toHaveTextContent('موضع غير محسوم بصرياً');
+    expect(mark).toHaveClass('u2l3-unresolved-mark');
+    expect(mark.textContent).toBe('موضع غير محسوم بصرياً');
+
+    // ٤) الشطر الثاني المثبت يُعرض كاملاً ولا يتأثر بالوسم.
+    expect(poem.textContent).toContain('فاحْذَرُوا العُجْمَةَ دابا');
+
+    // ٥) لا يظهر وسم على بيت محسوم.
+    expect(within(poem as HTMLElement).getAllByRole('note')).toHaveLength(1);
+  });
+
+  it('keeps the unsettled position as a declared limit in the data itself', () => {
+    // العرض تغيّر، والحدّ لم يتغيّر: العلامة باقية في نصّ المصدر حرفياً،
+    // والقصيدة لم تُعدَّل كلمةً واحدة.
+    expect(U2L3_POEM.stanzas[5].right).toBe('لُغَةُ الضّادِ [موضع غير محسوم بصرياً]');
+    expect(U2L3_POEM.stanzas[5].left).toBe('فاحْذَرُوا العُجْمَةَ دابا');
+    expect(hasUnresolvedPosition(U2L3_POEM.stanzas[5].right)).toBe(true);
+    // ولا علاقة للوسم بأي اعتماد: بوابة الحجب وسجل الاعتمادات لم يُمسّا.
+    expect(blockedAdditionIds()).toHaveLength(20);
+    expect(unblockedAdditionIds()).toHaveLength(54);
+    expect(Object.keys(PR6_APPROVALS)).toHaveLength(0);
+  });
+
+});
+
+describe('splitUnresolvedPositions — one marker, one meaning', () => {
+  const MARKER = '[موضع غير محسوم بصرياً]';
+
+  it('returns plain wording as a single text segment', () => {
+    expect(splitUnresolvedPositions('فاحْذَرُوا العُجْمَةَ دابا'))
+      .toEqual([{ kind: 'text', text: 'فاحْذَرُوا العُجْمَةَ دابا' }]);
+    expect(hasUnresolvedPosition('فاحْذَرُوا العُجْمَةَ دابا')).toBe(false);
+  });
+
+  it('splits settled wording from the marker and keeps the printed order', () => {
+    expect(splitUnresolvedPositions('لُغَةُ الضّادِ ' + MARKER)).toEqual([
+      { kind: 'text', text: 'لُغَةُ الضّادِ ' },
+      { kind: 'unresolved', text: 'موضع غير محسوم بصرياً' },
+    ]);
+  });
+
+  it('handles a marker in the middle and two markers in one unit', () => {
+    expect(splitUnresolvedPositions('أ ' + MARKER + ' ب ' + MARKER + ' ج')).toEqual([
+      { kind: 'text', text: 'أ ' },
+      { kind: 'unresolved', text: 'موضع غير محسوم بصرياً' },
+      { kind: 'text', text: ' ب ' },
+      { kind: 'unresolved', text: 'موضع غير محسوم بصرياً' },
+      { kind: 'text', text: ' ج' },
+    ]);
+  });
+
+  it('never drops settled wording around the marker', () => {
+    const text = 'لُغَةُ الضّادِ ' + MARKER;
+    const rebuilt = splitUnresolvedPositions(text)
+      .map((segment) => (segment.kind === 'text' ? segment.text : MARKER))
+      .join('');
+    expect(rebuilt).toBe(text);
+  });
 });

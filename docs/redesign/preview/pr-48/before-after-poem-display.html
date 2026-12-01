@@ -1,0 +1,207 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<title>PR-48 — قبل/بعد: عرض القصيدتين ووسم الموضع غير المحسوم</title>
+<style>
+  :root { --line: #cfd9d7; }
+  * { box-sizing: border-box; }
+  body { margin: 0; padding: 1.2rem; font-family: "Noto Naskh Arabic", "Amiri", "Traditional Arabic", "Segoe UI", Tahoma, sans-serif; background: #f6f8f7; color: #12211d; }
+  h1 { font-size: 1.2rem; margin: 0 0 .4rem; }
+  .lede { margin: 0 0 1.2rem; font-size: .9rem; line-height: 1.8; color: #4c5c58; max-width: 70rem; }
+  .grid { display: flex; flex-wrap: wrap; gap: 1.2rem; align-items: flex-start; }
+  .pane { background: #fff; border: 1px solid #dbe4e2; border-radius: 12px; padding: .8rem; }
+  .pane h2 { font-size: .95rem; margin: 0 0 .15rem; }
+  .pane .meta { font-size: .78rem; color: #4c5c58; margin: 0 0 .6rem; line-height: 1.6; }
+  .tag { display: inline-block; font-size: .72rem; padding: .1rem .45rem; border-radius: 5px; margin-inline-start: .35rem; vertical-align: middle; }
+  .tag-before { background: #fdeeec; color: #a03c3c; border: 1px solid #f0c9c4; }
+  .tag-after { background: #ecf8f1; color: #0f5132; border: 1px solid #bfe3d0; }
+  .phone { width: 390px; }
+  .desktop { width: 760px; }
+  .label { font-size: .72rem; color: #6b7a76; margin: .5rem 0 .2rem; }
+  .ghost { outline: 1px dashed #c9d4d1; }
+  .note { margin-top: 1.1rem; font-size: .82rem; line-height: 1.9; color: #3c4a47; background: #fffdf7; border: 1px solid #e8dcc0; border-radius: 10px; padding: .7rem .9rem; max-width: 70rem; }
+  .u2l3-poem {
+  margin-top: .35rem;
+  padding: .9rem 1.1rem;
+  background: #fff;
+  border: 1px solid var(--line, #cfd9d7);
+  border-radius: 10px;
+}
+.u2l3-poem-line {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  column-gap: 2.2rem;
+  padding: .1rem 0;
+  font-size: 1.12rem;
+  line-height: 2;
+  color: #233b39;
+}
+.u2l3-poem-right { text-align: right; }
+.u2l3-poem-left { text-align: right; }
+.u2l3-poem-separator {
+  text-align: center;
+  color: #b98ba8;
+  letter-spacing: .35rem;
+  font-size: .8rem;
+  line-height: 1.4;
+  user-select: none;
+}
+.u2l3-poem-poet {
+  margin: .5rem 0 0;
+  text-align: left;
+  font-size: .95rem;
+  color: #4c625f;
+}
+
+/* Settlement state of one printed position, inside the verse line.
+   It marks the position as unsettled instead of letting the data notation
+   («[ … ]») print as if it were part of the poem. Same amber family the project
+   already uses for declared source limits, but sized to sit inside a verse. */
+.u2l3-unresolved-mark {
+  display: inline-block;
+  margin-inline-start: .3rem;
+  padding: .05rem .45rem;
+  border: 1px dashed #b8862b;
+  border-radius: 6px;
+  background: #fdf6e3;
+  color: #6b4a12;
+  font-size: .82rem;
+  font-weight: 600;
+  line-height: 1.6;
+  vertical-align: middle;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+/* Below the tablet breakpoint the two printed columns are too narrow to read a
+   half-verse without ragging, so each half takes its own row: صدر then عجز,
+   following the printed reading order rather than a squeezed two-column grid. */
+@media (max-width: 700px) {
+  .u2l3-poem { padding: .75rem .8rem; }
+  .u2l3-poem-line {
+    grid-template-columns: 1fr;
+    column-gap: 0;
+    row-gap: .15rem;
+    font-size: 1.06rem;
+    line-height: 1.9;
+  }
+  .u2l3-poem-left {
+    padding-inline-start: 1.1rem;
+    border-inline-start: 2px solid var(--line, #cfd9d7);
+  }
+}
+
+/* Printed gap / limit panels stay visually distinguished from book text. */
+  .u3l1-poem {
+  margin-top: .35rem;
+  padding: .9rem 1.1rem;
+  background: #fff;
+  border: 1px solid var(--line, #cfd9d7);
+  border-radius: 10px;
+}
+.u3l1-poem-line {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  column-gap: 2.2rem;
+  padding: .1rem 0;
+  font-size: 1.12rem;
+  line-height: 2;
+  color: #233b39;
+}
+.u3l1-poem-right { text-align: right; }
+.u3l1-poem-left { text-align: right; }
+.u3l1-poem-separator {
+  text-align: center;
+  color: #b98ba8;
+  letter-spacing: .35rem;
+  font-size: .8rem;
+  line-height: 1.4;
+  user-select: none;
+}
+.u3l1-poem-poet {
+  margin: .5rem 0 0;
+  text-align: left;
+  font-size: .95rem;
+  color: #4c625f;
+}
+
+/* Below the tablet breakpoint the two printed columns are too narrow to read a
+   half-verse without ragging, so each half takes its own row: صدر then عجز,
+   following the printed reading order rather than a squeezed two-column grid.
+   This poem has no unsettled position, so no inside-verse marker is styled here. */
+@media (max-width: 700px) {
+  .u3l1-poem { padding: .75rem .8rem; }
+  .u3l1-poem-line {
+    grid-template-columns: 1fr;
+    column-gap: 0;
+    row-gap: .15rem;
+    font-size: 1.06rem;
+    line-height: 1.9;
+  }
+  .u3l1-poem-left {
+    padding-inline-start: 1.1rem;
+    border-inline-start: 2px solid var(--line, #cfd9d7);
+  }
+}
+
+/* Printed gap / limit panels stay visually distinguished from book text. */
+  /* comparison-only: reproduce the 2-column grid even inside a narrow pane */
+  .wide-viewport .u2l3-poem-line, .wide-viewport .u3l1-poem-line { grid-template-columns: 1fr 1fr; column-gap: 2.2rem; }
+</style>
+</head>
+<body>
+<h1>PR-48 — قبل/بعد: الموضع غير المحسوم وتخطيط القصيدتين على الجوال</h1>
+<p class="lede">
+الترميز أدناه هو <strong>ناتج المكوّن الفعلي</strong> (DOM من <code>Unit2Lesson3StepRenderer</code> و<code>Unit3Lesson1StepRenderer</code>)، مع قواعد CSS نفسها من الملفين.
+«قبل» يعرض الحالة السابقة (التدوين الحرفي والقواعد السابقة)، و«بعد» الحالة الجديدة.
+</p>
+
+<div class="grid">
+  <div class="pane phone">
+    <h2>«بالعلم نرقى» — ص٦٢ <span class="tag tag-before">قبل</span></h2>
+    <p class="meta">جوال ٣٩٠px · عمودان مضغوطان · التدوين الحرفي داخل القصيدة</p>
+    <div class="ghost"><div class="u2l3-poem"><div class="u2l3-poem-line"><span class="u2l3-poem-right">أيّها الطَّالِبُ مهلاً</span><span class="u2l3-poem-left">فُزْتَ لا تطوِ الكتابا</span></div><div class="u2l3-poem-line"><span class="u2l3-poem-right">واتَّخِذْ مِنْهُ صَديقاً</span><span class="u2l3-poem-left">تجنِ شهداً مستطابا</span></div><div class="u2l3-poem-separator" aria-hidden="true">*****</div><div class="u2l3-poem-line"><span class="u2l3-poem-right">يا شبابَ الغَدِ! علماً</span><span class="u2l3-poem-left">زانَه خلقٌ أصابا</span></div><div class="u2l3-poem-line"><span class="u2l3-poem-right">والفتى السَّابقُ فيكُم</span><span class="u2l3-poem-left">مَنْ طَوى العُمْرَ اكتِسابَا</span></div><div class="u2l3-poem-separator" aria-hidden="true">*****</div><div class="u2l3-poem-line"><span class="u2l3-poem-right">فاسترِدُّوا مَجْدَ ماضٍ</span><span class="u2l3-poem-left">نُورُه جَلَّ الهِضَابا</span></div><div class="u2l3-poem-line"><span class="u2l3-poem-right">لُغَةُ الضّادِ [موضع غير محسوم بصرياً]</span><span class="u2l3-poem-left">فاحْذَرُوا العُجْمَةَ دابا</span></div><div class="u2l3-poem-separator" aria-hidden="true">*****</div><p class="u2l3-poem-poet">فالح فلوج</p></div></div>
+  </div>
+
+  <div class="pane phone">
+    <h2>«بالعلم نرقى» — ص٦٢ <span class="tag tag-after">بعد</span></h2>
+    <p class="meta">جوال ٣٩٠px · شطر في كل سطر · وسم «موضع غير محسوم بصرياً»</p>
+    <div class="u2l3-poem"><div class="u2l3-poem-line"><span class="u2l3-poem-right">أيّها الطَّالِبُ مهلاً</span><span class="u2l3-poem-left">فُزْتَ لا تطوِ الكتابا</span></div><div class="u2l3-poem-line"><span class="u2l3-poem-right">واتَّخِذْ مِنْهُ صَديقاً</span><span class="u2l3-poem-left">تجنِ شهداً مستطابا</span></div><div class="u2l3-poem-separator" aria-hidden="true">*****</div><div class="u2l3-poem-line"><span class="u2l3-poem-right">يا شبابَ الغَدِ! علماً</span><span class="u2l3-poem-left">زانَه خلقٌ أصابا</span></div><div class="u2l3-poem-line"><span class="u2l3-poem-right">والفتى السَّابقُ فيكُم</span><span class="u2l3-poem-left">مَنْ طَوى العُمْرَ اكتِسابَا</span></div><div class="u2l3-poem-separator" aria-hidden="true">*****</div><div class="u2l3-poem-line"><span class="u2l3-poem-right">فاسترِدُّوا مَجْدَ ماضٍ</span><span class="u2l3-poem-left">نُورُه جَلَّ الهِضَابا</span></div><div class="u2l3-poem-line"><span class="u2l3-poem-right">لُغَةُ الضّادِ <span class="u2l3-unresolved-mark" role="note">موضع غير محسوم بصرياً</span></span><span class="u2l3-poem-left">فاحْذَرُوا العُجْمَةَ دابا</span></div><div class="u2l3-poem-separator" aria-hidden="true">*****</div><p class="u2l3-poem-poet">فالح فلوج</p></div>
+  </div>
+</div>
+
+<div class="grid" style="margin-top:1.2rem">
+  <div class="pane desktop wide-viewport">
+    <h2>«بالعلم نرقى» — سطح المكتب <span class="tag tag-after">بعد</span></h2>
+    <p class="meta">٧٦٠px · العمودان كما في المطبوع · الوسم داخل الشطر</p>
+    <div class="u2l3-poem"><div class="u2l3-poem-line"><span class="u2l3-poem-right">أيّها الطَّالِبُ مهلاً</span><span class="u2l3-poem-left">فُزْتَ لا تطوِ الكتابا</span></div><div class="u2l3-poem-line"><span class="u2l3-poem-right">واتَّخِذْ مِنْهُ صَديقاً</span><span class="u2l3-poem-left">تجنِ شهداً مستطابا</span></div><div class="u2l3-poem-separator" aria-hidden="true">*****</div><div class="u2l3-poem-line"><span class="u2l3-poem-right">يا شبابَ الغَدِ! علماً</span><span class="u2l3-poem-left">زانَه خلقٌ أصابا</span></div><div class="u2l3-poem-line"><span class="u2l3-poem-right">والفتى السَّابقُ فيكُم</span><span class="u2l3-poem-left">مَنْ طَوى العُمْرَ اكتِسابَا</span></div><div class="u2l3-poem-separator" aria-hidden="true">*****</div><div class="u2l3-poem-line"><span class="u2l3-poem-right">فاسترِدُّوا مَجْدَ ماضٍ</span><span class="u2l3-poem-left">نُورُه جَلَّ الهِضَابا</span></div><div class="u2l3-poem-line"><span class="u2l3-poem-right">لُغَةُ الضّادِ <span class="u2l3-unresolved-mark" role="note">موضع غير محسوم بصرياً</span></span><span class="u2l3-poem-left">فاحْذَرُوا العُجْمَةَ دابا</span></div><div class="u2l3-poem-separator" aria-hidden="true">*****</div><p class="u2l3-poem-poet">فالح فلوج</p></div>
+  </div>
+  <div class="pane desktop wide-viewport">
+    <h2>«العلماء الصغار» — ص٧٤ <span class="tag tag-after">بعد</span></h2>
+    <p class="meta">٧٦٠px · لا وسم: لا موضع غير محسوم في هذه القصيدة</p>
+    <div class="u3l1-poem"><div class="u3l1-poem-line"><span class="u3l1-poem-right">نَسْمُو لِلأَقْمَارِ وَنَعْلُو</span><span class="u3l1-poem-left">لِلنُّورِ، وَيَهْدينا العَقْلُ</span></div><div class="u3l1-poem-line"><span class="u3l1-poem-right">نَنْهَلُ عِلْماً، لا نَتَوانَى</span><span class="u3l1-poem-left">كَلّا لَنْ يَغْلِبَنا الجَهْلُ</span></div><div class="u3l1-poem-separator" aria-hidden="true">****</div><div class="u3l1-poem-line"><span class="u3l1-poem-right">نَبْحَثُ في أَيَّةِ مُشْكَلَةٍ</span><span class="u3l1-poem-left">وَسَرِيعاً يَأْتينا الحَلُّ!</span></div><div class="u3l1-poem-line"><span class="u3l1-poem-right">نَدْرُسُ في جِدٍّ وَنَشَاطٍ</span><span class="u3l1-poem-left">نِعْمَ القَوْلُ، وَنِعْمَ الفِعْلُ</span></div><div class="u3l1-poem-separator" aria-hidden="true">****</div><div class="u3l1-poem-line"><span class="u3l1-poem-right">نَتَحَدَّى المَجْهُولَ وَنَمْضِي</span><span class="u3l1-poem-left">لا تَخْشَى أَبَداً أَنْ تَفْشَلَ</span></div><div class="u3l1-poem-line"><span class="u3l1-poem-right">ما دُمْنَا نَدْرُسُ خُطْوَتَنا</span><span class="u3l1-poem-left">وَسَعَادَتُنا أَنَّا... نَعْمَلُ</span></div><div class="u3l1-poem-separator" aria-hidden="true">****</div><div class="u3l1-poem-line"><span class="u3l1-poem-right">نُدْرِكُ بِالأَرْقَامِ... عُلُوماً</span><span class="u3l1-poem-left">وَنُهَنْدِسُ عِلْمَ المُسْتَقْبَلِ</span></div><div class="u3l1-poem-line"><span class="u3l1-poem-right">فِينَا يَزْهُو الوَطَنُ الأَغْلَى</span><span class="u3l1-poem-left">وَبِنَا يَغْدُو الحاضِرُ أَجْمَلَ!</span></div><div class="u3l1-poem-separator" aria-hidden="true">****</div><p class="u3l1-poem-poet">إبراهيم فهد منصور</p></div>
+  </div>
+</div>
+
+<div class="grid" style="margin-top:1.2rem">
+  <div class="pane phone">
+    <h2>«العلماء الصغار» — ص٧٤ <span class="tag tag-before">قبل</span></h2>
+    <p class="meta">جوال ٣٩٠px · عمودان مضغوطان</p>
+    <div class="ghost wide-viewport"><div class="u3l1-poem"><div class="u3l1-poem-line"><span class="u3l1-poem-right">نَسْمُو لِلأَقْمَارِ وَنَعْلُو</span><span class="u3l1-poem-left">لِلنُّورِ، وَيَهْدينا العَقْلُ</span></div><div class="u3l1-poem-line"><span class="u3l1-poem-right">نَنْهَلُ عِلْماً، لا نَتَوانَى</span><span class="u3l1-poem-left">كَلّا لَنْ يَغْلِبَنا الجَهْلُ</span></div><div class="u3l1-poem-separator" aria-hidden="true">****</div><div class="u3l1-poem-line"><span class="u3l1-poem-right">نَبْحَثُ في أَيَّةِ مُشْكَلَةٍ</span><span class="u3l1-poem-left">وَسَرِيعاً يَأْتينا الحَلُّ!</span></div><div class="u3l1-poem-line"><span class="u3l1-poem-right">نَدْرُسُ في جِدٍّ وَنَشَاطٍ</span><span class="u3l1-poem-left">نِعْمَ القَوْلُ، وَنِعْمَ الفِعْلُ</span></div><div class="u3l1-poem-separator" aria-hidden="true">****</div><div class="u3l1-poem-line"><span class="u3l1-poem-right">نَتَحَدَّى المَجْهُولَ وَنَمْضِي</span><span class="u3l1-poem-left">لا تَخْشَى أَبَداً أَنْ تَفْشَلَ</span></div><div class="u3l1-poem-line"><span class="u3l1-poem-right">ما دُمْنَا نَدْرُسُ خُطْوَتَنا</span><span class="u3l1-poem-left">وَسَعَادَتُنا أَنَّا... نَعْمَلُ</span></div><div class="u3l1-poem-separator" aria-hidden="true">****</div><div class="u3l1-poem-line"><span class="u3l1-poem-right">نُدْرِكُ بِالأَرْقَامِ... عُلُوماً</span><span class="u3l1-poem-left">وَنُهَنْدِسُ عِلْمَ المُسْتَقْبَلِ</span></div><div class="u3l1-poem-line"><span class="u3l1-poem-right">فِينَا يَزْهُو الوَطَنُ الأَغْلَى</span><span class="u3l1-poem-left">وَبِنَا يَغْدُو الحاضِرُ أَجْمَلَ!</span></div><div class="u3l1-poem-separator" aria-hidden="true">****</div><p class="u3l1-poem-poet">إبراهيم فهد منصور</p></div></div>
+  </div>
+  <div class="pane phone">
+    <h2>«العلماء الصغار» — ص٧٤ <span class="tag tag-after">بعد</span></h2>
+    <p class="meta">جوال ٣٩٠px · شطر في كل سطر مع علامة قراءة للعجز</p>
+    <div class="u3l1-poem"><div class="u3l1-poem-line"><span class="u3l1-poem-right">نَسْمُو لِلأَقْمَارِ وَنَعْلُو</span><span class="u3l1-poem-left">لِلنُّورِ، وَيَهْدينا العَقْلُ</span></div><div class="u3l1-poem-line"><span class="u3l1-poem-right">نَنْهَلُ عِلْماً، لا نَتَوانَى</span><span class="u3l1-poem-left">كَلّا لَنْ يَغْلِبَنا الجَهْلُ</span></div><div class="u3l1-poem-separator" aria-hidden="true">****</div><div class="u3l1-poem-line"><span class="u3l1-poem-right">نَبْحَثُ في أَيَّةِ مُشْكَلَةٍ</span><span class="u3l1-poem-left">وَسَرِيعاً يَأْتينا الحَلُّ!</span></div><div class="u3l1-poem-line"><span class="u3l1-poem-right">نَدْرُسُ في جِدٍّ وَنَشَاطٍ</span><span class="u3l1-poem-left">نِعْمَ القَوْلُ، وَنِعْمَ الفِعْلُ</span></div><div class="u3l1-poem-separator" aria-hidden="true">****</div><div class="u3l1-poem-line"><span class="u3l1-poem-right">نَتَحَدَّى المَجْهُولَ وَنَمْضِي</span><span class="u3l1-poem-left">لا تَخْشَى أَبَداً أَنْ تَفْشَلَ</span></div><div class="u3l1-poem-line"><span class="u3l1-poem-right">ما دُمْنَا نَدْرُسُ خُطْوَتَنا</span><span class="u3l1-poem-left">وَسَعَادَتُنا أَنَّا... نَعْمَلُ</span></div><div class="u3l1-poem-separator" aria-hidden="true">****</div><div class="u3l1-poem-line"><span class="u3l1-poem-right">نُدْرِكُ بِالأَرْقَامِ... عُلُوماً</span><span class="u3l1-poem-left">وَنُهَنْدِسُ عِلْمَ المُسْتَقْبَلِ</span></div><div class="u3l1-poem-line"><span class="u3l1-poem-right">فِينَا يَزْهُو الوَطَنُ الأَغْلَى</span><span class="u3l1-poem-left">وَبِنَا يَغْدُو الحاضِرُ أَجْمَلَ!</span></div><div class="u3l1-poem-separator" aria-hidden="true">****</div><p class="u3l1-poem-poet">إبراهيم فهد منصور</p></div>
+  </div>
+</div>
+
+<p class="note">
+<strong>ملاحظة على «قبل» في ص٦٢:</strong> النص قبل التغيير كان يُطبع حرفياً
+«لُغَةُ الضّادِ [موضع غير محسوم بصرياً]» — الأقواس جزء من تدوين داخلي لا من القصيدة.
+وبعد التغيير يبقى النص المثبت كما هو، ويُعرض الموضع غير المحسوم وسماً يحمل العبارة نفسها، فلم تُخفَّف حقيقة عدم الحسم.
+<strong>لا تغيير في نصوص القصيدتين ولا في الاعتماد أو بوابة الحجب.</strong>
+</p>
+</body>
+</html>
