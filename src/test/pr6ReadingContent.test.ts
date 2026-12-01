@@ -59,6 +59,18 @@ const bareUnitIds = (documentId: string) => {
   return document.units.filter((unit) => !annotated.has(unit.id)).map((unit) => unit.id);
 };
 
+/* ── Owner approval of 2026-12-01 (decision D1) ───────────────────────────────
+   The ONLY approved records are the ten «لغتي» entries of verses 1–5 (five
+   explanations + five parses), each reviewed linguistically and grammatically
+   before approval. Everything else — the other four documents and verse 6 —
+   stays `in_review`; verse 6 is additionally withheld by CR-06-05 (decision D2:
+   the reading سَرتُ / سِرْتُ stays pending and must not hold back verses 1–5). */
+const APPROVED_DOCUMENT_ID = 'lesson3-lughati';
+const APPROVED_UNIT_IDS = ['lughati-verse-1', 'lughati-verse-2', 'lughati-verse-3', 'lughati-verse-4', 'lughati-verse-5'];
+const approvedEntries = () => PR6_ADDITIONS.filter((entry) => entry.review.status === 'approved');
+const approvedIdsFor = (documentId: string) =>
+  approvedEntries().filter((entry) => entry.documentId === documentId).map((entry) => entry.id);
+
 describe('PR6 corpus: coverage of the main reading texts', () => {
   it('explains and parses every verse of the two poems whose text is fully locked', () => {
     for (const documentId of ['lesson3-lughati', 'unit3-lesson1-ulama']) {
@@ -128,7 +140,7 @@ describe('PR6 corpus: coverage of the main reading texts', () => {
       expect(additions.find((entry) => entry.unitId === unitId && entry.kind === 'irab')?.uncertaintyNote)
         .toBeTruthy();
     }
-    expect(PR6_APPROVALS).toEqual({});
+    expect(approvedIdsFor(document.id)).toEqual([]);
   });
 
   it('covers every original «الذكاء الاصطناعي» unit with sourced explanation and parses all eleven complete sentences', () => {
@@ -170,7 +182,7 @@ describe('PR6 corpus: coverage of the main reading texts', () => {
       expect(additions.find((entry) => entry.unitId === unitId && entry.kind === 'irab')?.uncertaintyNote)
         .toBeTruthy();
     }
-    expect(PR6_APPROVALS).toEqual({});
+    expect(approvedIdsFor(document.id)).toEqual([]);
   });
 
   it('keeps every authored explanation on the verse it belongs to and attaches it verbatim', () => {
@@ -221,16 +233,61 @@ describe('PR6 corpus: coverage of the main reading texts', () => {
   });
 });
 
-describe('PR6 governance: nothing is approved and nothing bypasses the guard', () => {
-  it('authors every entry as in_review and publishes none', () => {
-    expect(PR6_APPROVALS).toEqual({});
+describe('PR6 governance: only the ten owner-approved «لغتي» records are published, and nothing bypasses the guard', () => {
+  it('publishes exactly the ten «لغتي» verses 1–5 records (D1, 2026-12-01) with a complete, safe review on each', () => {
+    const approved = approvedEntries();
+    expect(approved.map((entry) => entry.id).sort()).toEqual(Object.keys(PR6_APPROVALS).sort());
+    expect(approved).toHaveLength(10);
+    for (const entry of approved) {
+      expect(entry.documentId).toBe(APPROVED_DOCUMENT_ID);
+      expect(APPROVED_UNIT_IDS).toContain(entry.unitId);
+      expect(entry.review.status).toBe('approved');
+      expect(entry.review).toMatchObject({
+        reviewer: expect.stringMatching(/\S/u),
+        date: '2026-12-01',
+        reference: expect.stringMatching(/\S/u),
+        disclosure: 'safe',
+      });
+      // Disclosure check: no approved wording hands over the p. 35 riddle answer.
+      expect(entry.text).not.toContain('الجملة الفعلية');
+    }
+    for (const kind of ['explanation', 'irab'] as const) {
+      expect(approved.filter((entry) => entry.kind === kind)).toHaveLength(5);
+    }
+  });
+
+  it('keeps every other entry in_review — the other four documents and «لغتي» verse 6 publish nothing', () => {
     for (const entry of PR6_ADDITIONS) {
-      expect(entry.review.status).toBe('in_review');
+      if (entry.documentId === APPROVED_DOCUMENT_ID && APPROVED_UNIT_IDS.includes(entry.unitId)) continue;
+      expect(entry.review.status, entry.id).toBe('in_review');
     }
     for (const group of PR6_GROUPS) {
-      expect(studentAdditions(group.document, group.additions)).toEqual([]);
-      expect(studentReadingAnnotations(group.document, group.additions)).toEqual([]);
+      const visible = studentReadingAnnotations(group.document, group.additions);
+      if (group.document.id === APPROVED_DOCUMENT_ID) {
+        expect(visible).toHaveLength(10);
+        expect(visible.every((entry) => entry.unitId !== 'lughati-verse-6')).toBe(true);
+      } else {
+        expect(visible).toEqual([]);
+        expect(studentAdditions(group.document, group.additions)).toEqual([]);
+      }
     }
+  });
+
+  it('lets the pending verse 6 neither publish nor block: approved or not, it stays withheld while verses 1–5 pass', () => {
+    const verse6 = pr6AdditionsFor(APPROVED_DOCUMENT_ID).filter((entry) => entry.unitId === 'lughati-verse-6');
+    expect(verse6).toHaveLength(2);
+    const registry = PR6_APPROVALS as Record<string, Review>;
+    const saved = { ...registry };
+    try {
+      for (const entry of verse6) registry[entry.id] = { ...saved['pr6-lesson3-lughati-lughati-verse-1-irab'] };
+      expect(studentReadingAnnotations(LUGHATI_READING, verse6.map((entry) => ({ ...entry, review: reviewFor(entry.id) }))))
+        .toEqual([]);
+      const visible = studentReadingAnnotations(LUGHATI_READING, pr6AdditionsFor(APPROVED_DOCUMENT_ID));
+      expect(visible).toHaveLength(10);
+    } finally {
+      for (const id of Object.keys(registry)) if (!(id in saved)) delete registry[id];
+    }
+    expect(Object.keys(PR6_APPROVALS)).toHaveLength(10);
   });
 
   it('keeps every document on a step that exists and is visible to the student', () => {
@@ -350,7 +407,7 @@ describe('CR-06-02: verse-6 word remains unresolved after source search', () => 
     expect(PR6_ADDITIONS).toHaveLength(74);
     expect(blockedAdditionIds()).toHaveLength(20);
     expect(unblockedAdditionIds()).toHaveLength(54);
-    expect(PR6_APPROVALS).toEqual({});
+    expect(approvedIdsFor('unit2-lesson3-bil-ilm')).toEqual([]);
     expect(pr6AdditionsFor('unit2-lesson3-bil-ilm').filter((entry) => entry.unitId === 'bil-ilm-verse-6'))
       .toEqual([]);
     expect(bareUnitIds('unit2-lesson3-bil-ilm')).toEqual(['bil-ilm-verse-6']);
@@ -385,7 +442,7 @@ describe('CR-06-03: owner excerpt and fifth-verse conflict', () => {
     const document = PR6_DOCUMENTS.find((entry) => entry.id === 'unit2-lesson3-bil-ilm')!;
     const entries = pr6AdditionsFor(document.id);
     expect(entries).toHaveLength(10);
-    expect(PR6_APPROVALS).toEqual({});
+    expect(approvedIdsFor(document.id)).toEqual([]);
     for (let n = 1; n <= 5; n++) {
       for (const kind of ['explanation', 'irab'] as const) {
         const entry = entries.find((item) => item.unitId === `bil-ilm-verse-${n}` && item.kind === kind)!;
@@ -503,7 +560,7 @@ describe('CR-06-04: the p.74 poem was searched and is not in the project', () =>
     }
     expect(studentAdditions(ULAMA_SIGHAR_READING, ulama)).toEqual([]);
     expect(studentReadingAnnotations(ULAMA_SIGHAR_READING, ulama)).toEqual([]);
-    expect(PR6_APPROVALS).toEqual({});
+    expect(approvedIdsFor('unit3-lesson1-ulama')).toEqual([]);
     expect(PR6_ADDITIONS).toHaveLength(74);
     expect(blockedAdditionIds()).toHaveLength(20);
     expect(unblockedAdditionIds()).toHaveLength(54);
@@ -584,6 +641,7 @@ describe('PR6.1 gate: an awaited crop withholds the records it names', () => {
     const approvals = PR6_APPROVALS as Record<string, Review>;
     const blockedEntry = PR6_ADDITIONS.find((entry) => entry.unitId === 'lughati-verse-6' && entry.kind === 'irab')!;
     const freeEntry = PR6_ADDITIONS.find((entry) => entry.unitId === 'lughati-verse-1' && entry.kind === 'irab')!;
+    const saved = { ...approvals };
     try {
       approvals[blockedEntry.id] = APPROVED_SAFE;
       approvals[freeEntry.id] = APPROVED_SAFE;
@@ -598,10 +656,12 @@ describe('PR6.1 gate: an awaited crop withholds the records it names', () => {
       expect(studentReadingAnnotations(LUGHATI_READING, [blockedWithRegistryApproval])).toEqual([]);
       expect(studentReadingAnnotations(LUGHATI_READING, [freeWithRegistryApproval])).toHaveLength(1);
     } finally {
-      delete approvals[blockedEntry.id];
-      delete approvals[freeEntry.id];
+      // Restore the owner's registry exactly (the free entry's real approval included).
+      for (const id of Object.keys(approvals)) if (!(id in saved)) delete approvals[id];
+      Object.assign(approvals, saved);
     }
-    expect(PR6_APPROVALS).toEqual({});
+    expect(approvals).toEqual(saved);
+    expect(Object.keys(PR6_APPROVALS)).toHaveLength(10);
   });
 });
 
@@ -652,12 +712,28 @@ const entryById = (id: string) => {
 };
 
 describe('PR6 grammatical audit: 40 unblocked entries (لغتي ١–٥ · مخترع · الذكاء)', () => {
+  it('refines verse 2 per the owner (2026-12-01): meaning first in the explanation, no disputed حال clause in the parse', () => {
+    const v2Explanation = entryById('pr6-lesson3-lughati-lughati-verse-2-explanation').text;
+    expect(v2Explanation.startsWith('إذا وقعت هذه اللغة (العربية)')).toBe(true);
+    expect(v2Explanation).toContain('خبرٌ لمبتدأ محذوف تقديره «هي»');
+    expect(v2Explanation).not.toContain('الجملة الفعلية');
+    const v2Irab = entryById('pr6-lesson3-lughati-lughati-verse-2-irab').text;
+    expect(v2Irab).toContain('لَنا: جار ومجرور متعلق بـ«برداً».');
+    expect(v2Irab).not.toContain('حال محذوفة');
+  });
+
   it('fixes «لغتي» verses 1–5: اسم تكن/خبرها، نعت بعد نكرة، وفاعل «يضيره» المؤخر بلا ازدواج', () => {
     const v1Irab = entryById('pr6-lesson3-lughati-lughati-verse-1-irab').text;
     expect(v1Irab).toContain('تَكُنْ: فعل مضارع ناقص مجزوم بـ«لَمْ» وعلامة جزمه السكون الظاهر.');
     expect(v1Irab).not.toContain('لالتقاء الساكنين');
     expect(v1Irab).toContain('أُمُّ: اسم «تكن» مرفوع');
-    expect(v1Irab).toContain('المُنى: خبر «تكن» منصوب');
+    expect(v1Irab).toContain('هِيَ: ضمير منفصل مبني على الفتح في محل رفع مبتدأ');
+    expect(v1Irab).toContain('المُنى: خبر «هي» مرفوع وعلامة رفعه الضمّة المقدّرة على الألف للتعذّر');
+    // The second reading (ضمير فصل) is kept, with its own case for «المُنى».
+    expect(v1Irab).toContain('ضمير فصل مبني على الفتح لا محل له من الإعراب');
+    expect(v1Irab).toContain('خبر «تكن» منصوب وعلامة نصبه الفتحة المقدّرة على الألف للتعذّر');
+    expect(v1Irab).toContain('لَمْ: حرف نفي وجزم وقلب، مبني على السكون لا محل له من الإعراب.');
+    expect(v1Irab).not.toMatch(/لَمْ: حرف نفي وجزم وقلب\. تَكُنْ/);
     expect(v1Irab).not.toContain('أُمُّ: خبر «تكن»');
     expect(v1Irab).not.toContain('مبتدأ ثانٍ');
 
@@ -869,8 +945,11 @@ describe('CR-06-01: the lesson-2 poem was searched and is not in the project', (
 
   it('leaves the corpus and the review states exactly as they were', () => {
     expect(PR6_ADDITIONS).toHaveLength(74);
-    expect(PR6_ADDITIONS.every((entry) => entry.review.status === 'in_review')).toBe(true);
-    expect(PR6_APPROVALS).toEqual({});
+    // Nothing was authored or approved for lesson 2; the only approvals in the
+    // registry are the owner's «لغتي» verses 1–5 entries (D1), unrelated to this search.
+    expect(pr6AdditionsFor('lesson2')).toEqual([]);
+    expect(approvedEntries().every((entry) => entry.documentId === APPROVED_DOCUMENT_ID)).toBe(true);
+    expect(Object.keys(PR6_APPROVALS)).toHaveLength(10);
     expect(PR6_CROP_REQUESTS).toHaveLength(5);
     expect(request.blocked).toEqual([]);
     expect(PR6_LESSON2_BLOCKED.requestId).toBe('CR-06-01');

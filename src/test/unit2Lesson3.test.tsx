@@ -17,6 +17,9 @@ import { U2L3_LOCKED_SOURCE_NOTES } from '../data/unit2Lesson3/sourceMeta';
 import { hasUnresolvedPosition, splitUnresolvedPositions } from '../components/curriculum/unresolvedMarker';
 import { blockedAdditionIds, unblockedAdditionIds } from '../data/reading/pr6/blocking';
 import { PR6_APPROVALS } from '../data/reading/pr6/reviews';
+import { BIL_ILM_READING } from '../data/reading/documents/bilIlmTarqa';
+import { BIL_ILM_PR6_ADDITIONS } from '../data/reading/pr6/bilIlmTarqa';
+import { studentReadingAnnotations } from '../data/reading/guard';
 import { auditCurriculum } from '../utils/audit';
 import { readLearningLocation, writeLearningLocation } from '../utils/learningProgress';
 import { draftKey } from '../utils/draftStorage';
@@ -277,10 +280,14 @@ describe('Unit 2 Lesson 3 — بِالْعِلْمِ تَرْقَى (ص٦١–٦
     expect(U2L3_POEM.stanzas[5].right).toBe('لُغَةُ الضّادِ [موضع غير محسوم بصرياً]');
     expect(U2L3_POEM.stanzas[5].left).toBe('فاحْذَرُوا العُجْمَةَ دابا');
     expect(hasUnresolvedPosition(U2L3_POEM.stanzas[5].right)).toBe(true);
-    // ولا علاقة للوسم بأي اعتماد: بوابة الحجب وسجل الاعتمادات لم يُمسّا.
+    // ولا علاقة للوسم بأي اعتماد: بوابة الحجب لم تُمسّ، وسجل الاعتمادات لا يحمل
+    // لهذا الدرس شيئًا (الاعتماد الوحيد فيه هو «لغتي» ١–٥ بقرار المالك 2026-12-01).
     expect(blockedAdditionIds()).toHaveLength(20);
     expect(unblockedAdditionIds()).toHaveLength(54);
-    expect(Object.keys(PR6_APPROVALS)).toHaveLength(0);
+    const approvedIds = Object.keys(PR6_APPROVALS);
+    expect(approvedIds).toHaveLength(10);
+    expect(approvedIds.every((id) => id.includes('lesson3-lughati'))).toBe(true);
+    expect(studentReadingAnnotations(BIL_ILM_READING, BIL_ILM_PR6_ADDITIONS)).toEqual([]);
   });
 
 });

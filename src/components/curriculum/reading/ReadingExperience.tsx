@@ -4,6 +4,32 @@ import { studentReadingAnnotations } from '../../../data/reading/guard';
 import { SourceBadge } from '../../common/SourceBadge';
 import './reading.css';
 
+/** The separator the lesson data uses between the two halves of a printed verse. */
+const HEMISTICH_SEPARATOR = /\s+\/\s+/u;
+
+/**
+ * Splits a printed verse into its two halves (الصدر / العجز) for display only.
+ * Returns null for wording that is not a two-half verse, which is then printed
+ * as one line. The unit text itself is never modified: `sourceText` matching and
+ * every test on the poem keep using the stored string.
+ */
+export function splitHemistichs(text: string): [string, string] | null {
+  const parts = text.split(HEMISTICH_SEPARATOR);
+  return parts.length === 2 ? [parts[0], parts[1]] : null;
+}
+
+/** A poem unit printed as two facing hemistichs (two columns, one per line on narrow screens). */
+const PoemVerse: React.FC<{ text: string }> = ({ text }) => {
+  const halves = splitHemistichs(text);
+  if (!halves) return <span>{text}</span>;
+  return (
+    <span className="reading-poem-line">
+      <span className="reading-poem-right">{halves[0]}</span>
+      <span className="reading-poem-left">{halves[1]}</span>
+    </span>
+  );
+};
+
 /**
  * The reader owns only the original text and approved explanations (`kind === 'explanation'`).
  *
@@ -21,7 +47,7 @@ import './reading.css';
  * filter to `kind === 'explanation'` only, so `ReadingExperience` renders
  * `uncertaintyNote` strictly for explanation entries. Parsing (`kind === 'irab'`)
  * entries and their `uncertaintyNote`s are never rendered here; they belong
- * exclusively to `LessonIrabReference`.
+ * exclusively to the parsing surfaces.
  *
  * Every entry passes `studentReadingAnnotations`. That gate enforces approval,
  * source matching and disclosure safety, and it withholds a document marked
@@ -74,9 +100,9 @@ export const ReadingExperience: React.FC<{
         <SourceBadge source={document.source} />
       </header>
       <h3 className="block-heading">{document.heading}</h3>
-      <ol className="source-sentence-list reading-units">
+      <ol className={`source-sentence-list reading-units${document.kind === 'poem' ? ' reading-poem' : ''}`}>
         {document.units.map((unit) => <li key={unit.id}>
-          <span>{unit.text}</span>
+          {document.kind === 'poem' ? <PoemVerse text={unit.text} /> : <span>{unit.text}</span>}
           {explanations.filter((entry) => entry.unitId === unit.id)
             .map((entry) => (
               <React.Fragment key={entry.id}>
